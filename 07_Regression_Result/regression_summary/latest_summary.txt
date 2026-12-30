@@ -1,0 +1,15 @@
+========================================================================
+Regression Summary  suite=soc  date=2026-12-30 18:45:31
+========================================================================
+TEST                     SEED   RESULT
+------------------------------------------------
+soc_smoke_test           1      PASS
+soc_bus_test             1      PASS
+soc_memory_test          1      PASS
+soc_interrupt_test       1      PASS
+soc_reset_test           1      PASS
+soc_dma_test             1      PASS
+soc_power_test           1      PASS
+soc_stress_test          1      PASS
+------------------------------------------------
+TOTAL=8  PASS=8  FAIL=0

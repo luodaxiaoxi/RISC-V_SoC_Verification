@@ -1,0 +1,44 @@
+// Minimal C910 SoC RTL filelist
+// Requires env var PROJECT_ROOT = <project root dir>
++incdir+${PROJECT_ROOT}/04_RTL/common
+
+-f ${PROJECT_ROOT}/04_RTL/cpu/c910_rtl.fl
+
+// CPU subsystem integration wrappers
+${PROJECT_ROOT}/04_RTL/common/wid_entry.v
+${PROJECT_ROOT}/04_RTL/common/wid_for_axi4.v
+${PROJECT_ROOT}/04_RTL/cpu/rv_integration_platform.v
+${PROJECT_ROOT}/04_RTL/cpu/cpu_sub_system_axi.v
+
+// Interconnect
+${PROJECT_ROOT}/04_RTL/interconnect/axi_interconnect128.v
+${PROJECT_ROOT}/04_RTL/interconnect/axi_fifo.v
+${PROJECT_ROOT}/04_RTL/interconnect/axi_fifo_entry.v
+${PROJECT_ROOT}/04_RTL/interconnect/fifo_counter.v
+${PROJECT_ROOT}/04_RTL/interconnect/axi_err128.v
+${PROJECT_ROOT}/04_RTL/interconnect/ahb.v
+${PROJECT_ROOT}/04_RTL/interconnect/err_gen.v
+
+// Bridges
+${PROJECT_ROOT}/04_RTL/bridge/axi2ahb.v
+${PROJECT_ROOT}/04_RTL/bridge/ahb2apb.v
+${PROJECT_ROOT}/04_RTL/bridge/apb_bridge.v
+
+// Memory
+${PROJECT_ROOT}/04_RTL/memory/ram.v
+${PROJECT_ROOT}/04_RTL/memory/f_spsram_large.v
+${PROJECT_ROOT}/04_RTL/memory/f_spsram_32768x128.v
+${PROJECT_ROOT}/04_RTL/memory/axi_slave128.v
+${PROJECT_ROOT}/04_RTL/memory/axi_rom128.v
+
+// Peripherals
+${PROJECT_ROOT}/04_RTL/peripheral/timer.v
+
+// Interrupt
+${PROJECT_ROOT}/04_RTL/interrupt/irq_concentrator.v
+
+// CRG
+${PROJECT_ROOT}/04_RTL/crg/clk_rst_gen.v
+
+// SoC top
+${PROJECT_ROOT}/04_RTL/soc_top/soc_top.v

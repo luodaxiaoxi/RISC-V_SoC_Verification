@@ -1,0 +1,19 @@
+# 仿真与编译产物
+sim/work/
+05_Verification/work/
+sw/build/
+csrc/
+*.daidir/
+simv
+simv.*
+ucli.key
+*.fsdb
+*.vpd
+*.vcd
+novas.*
+verdiLog/
+
+# 编辑器临时文件
+*.swp
+*~
+.DS_Store

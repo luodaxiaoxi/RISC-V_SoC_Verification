@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Regression runner for the RISC-V_SoC_Verification UVM environment.
+
+Suites:
+  smoke  : soc_smoke_test
+  module : bus / memory / interrupt / reset / dma / power
+  soc    : all 8 directed tests
+  stress : soc_stress_test with multiple seeds
+
+Usage:
+  python3 regress.py [--suite smoke|module|soc|stress] [--seeds 1,2,3]
+                     [--no-compile]
+"""
+import argparse
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+RUN_TEST = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "simulation", "run_test.sh")
+COMPILE = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "compile", "compile.sh")
+WORK = os.path.join(PROJECT_ROOT, "05_Verification", "work")
+RESULT_ROOT = os.path.join(PROJECT_ROOT, "07_Regression_Result")
+
+SUITES = {
+    "smoke": ["soc_smoke_test"],
+    "module": ["soc_bus_test", "soc_memory_test", "soc_interrupt_test",
+               "soc_reset_test", "soc_dma_test", "soc_power_test"],
+    "soc": ["soc_smoke_test", "soc_bus_test", "soc_memory_test",
+            "soc_interrupt_test", "soc_reset_test", "soc_dma_test",
+            "soc_power_test", "soc_stress_test"],
+    "stress": ["soc_stress_test"],
+}
+
+RESULT_SUBDIR = {
+    "smoke": "smoke",
+    "module": "module_regression",
+    "soc": "soc_regression",
+    "stress": "stress",
+}
+
+
+def run(cmd, env=None):
+    print("+", " ".join(cmd))
+    return subprocess.call(cmd, env=env)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suite", default="smoke", choices=sorted(SUITES.keys()))
+    ap.add_argument("--seeds", default="1")
+    ap.add_argument("--no-compile", action="store_true")
+    args = ap.parse_args()
+
+    seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
+    tests = SUITES[args.suite]
+    out_dir = os.path.join(RESULT_ROOT, RESULT_SUBDIR[args.suite])
+    os.makedirs(out_dir, exist_ok=True)
+    log_dir = os.path.join(WORK, "logs")
+    os.makedirs(log_dir, exist_ok=True)
+
+    if not args.no_compile:
+        rc = run([COMPILE])
+        if rc != 0:
+            print("Compile failed")
+            sys.exit(1)
+
+    # record seed list
+    seed_list_dir = os.path.join(RESULT_ROOT, "seed_list")
+    os.makedirs(seed_list_dir, exist_ok=True)
+    with open(os.path.join(seed_list_dir, f"seeds_{args.suite}.txt"), "w") as f:
+        f.write(",".join(str(s) for s in seeds) + "\n")
+
+    results = []
+    for test in tests:
+        for seed in seeds:
+            env = dict(os.environ)
+            env["LOG_DIR"] = log_dir
+            rc = run([RUN_TEST, test, str(seed)], env=env)
+            log = os.path.join(log_dir, f"{test}_seed{seed}.log")
+            if os.path.exists(log):
+                shutil.copy(log, os.path.join(out_dir, f"{test}_seed{seed}.log"))
+            results.append((test, seed, rc == 0))
+
+    n_pass = sum(1 for _, _, ok in results if ok)
+    n_fail = len(results) - n_pass
+    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = []
+    lines.append("=" * 72)
+    lines.append(f"Regression Summary  suite={args.suite}  date={ts}")
+    lines.append("=" * 72)
+    lines.append(f"{'TEST':<24} {'SEED':<6} {'RESULT'}")
+    lines.append("-" * 48)
+    for test, seed, ok in results:
+        lines.append(f"{test:<24} {seed:<6} {'PASS' if ok else 'FAIL'}")
+    lines.append("-" * 48)
+    lines.append(f"TOTAL={len(results)}  PASS={n_pass}  FAIL={n_fail}")
+    summary = "\n".join(lines) + "\n"
+    print(summary)
+
+    sum_dir = os.path.join(RESULT_ROOT, "regression_summary")
+    os.makedirs(sum_dir, exist_ok=True)
+    with open(os.path.join(sum_dir, f"summary_{args.suite}.txt"), "w") as f:
+        f.write(summary)
+    with open(os.path.join(sum_dir, "latest_summary.txt"), "w") as f:
+        f.write(summary)
+
+    sys.exit(0 if n_fail == 0 else 1)
+
+
+if __name__ == "__main__":
+    main()

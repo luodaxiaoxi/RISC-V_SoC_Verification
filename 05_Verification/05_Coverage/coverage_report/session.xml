@@ -1,0 +1,33 @@
+<session version="1.1" release="O-2018.09-1" timestp="2026-12-30 10:45:31 GMT">
+  <hvp>
+    <datadef>
+      <metdef name="Group" type="percent" aggregator="average" builtin="1" />
+    </datadef>
+  </hvp>
+  <old_coverage>
+  <scope type="top" name="top">
+    <metric name="Group" value="63.643%" />
+  </scope>
+  <scope type="instance" name="top">
+  </scope>
+  <scope type="group" name="top">
+    <scope type="group" name="soc_uvm_pkg::soc_func_cov::cg_fw">
+      <metric name="Group" value="54.1667%" />
+    </scope>
+    <scope type="group" name="soc_uvm_pkg::apb_cov::cg_apb">
+      <metric name="Group" value="54.8077%" />
+    </scope>
+    <scope type="group" name="soc_uvm_pkg::axi_cov::cg_axi">
+      <metric name="Group" value="55.7407%" />
+    </scope>
+    <scope type="group" name="soc_uvm_pkg::soc_func_cov::cg_irq">
+      <metric name="Group" value="62.5%" />
+    </scope>
+    <scope type="group" name="soc_uvm_pkg::cross_cov::cg_bus">
+      <metric name="Group" value="91%" />
+    </scope>
+  </scope>
+  <scope type="assert" name="Statistics">
+  </scope>
+  </old_coverage>
+</session>
