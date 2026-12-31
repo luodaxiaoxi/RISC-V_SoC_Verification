@@ -1,0 +1,103 @@
+{
+  "build": {
+    "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+    "cov": 1,
+    "manifest": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/build_manifest.json",
+    "vcs_version": "VCS-MX O-2018.09-1"
+  },
+  "checks": {
+    "bridge_mismatches": 0,
+    "bridge_summary": true,
+    "final_summary_complete": true,
+    "firmware_done": false,
+    "firmware_pass": false,
+    "firmware_status": null,
+    "pending_transactions": {
+      "apb": 0,
+      "axi": 0,
+      "checked": true
+    },
+    "scoreboard_summary": true,
+    "simulator_fatal": false,
+    "test_completion_markers": true,
+    "timeout": false,
+    "uvm_report_summary": true
+  },
+  "command": [
+    "./simv_uvm",
+    "+UVM_TESTNAME=soc_sram_axi_bench_test",
+    "+ntb_random_seed=1",
+    "+INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat",
+    "+DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat",
+    "-cm_name",
+    "soc_sram_axi_bench_test_seed1",
+    "+UVM_NO_RELNOTES",
+    "+SW_TEST_ID=1",
+    "+SW_SEED=1",
+    "-l",
+    "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346/soc_sram_axi_bench_test_seed1.log"
+  ],
+  "coverage": {
+    "cm_name": "soc_sram_axi_bench_test_seed1",
+    "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346/coverage_testdata",
+    "snapshot_present": true,
+    "vdb": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/simv_uvm.vdb"
+  },
+  "coverage_eligible": true,
+  "firmware": {
+    "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+    "manifest": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/firmware_manifest.json",
+    "outputs": {
+      "data_pat": {
+        "path": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat",
+        "sha256": "928ab0f0d162b3e8896b1aa262b98529010a795a91592de46ba753d336a35e8b",
+        "size": 52
+      },
+      "elf": {
+        "path": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/test_min.elf",
+        "sha256": "5156d8caa8f18770b55d831ccf5273be735b2393a2d1a7f06860cbe21a851aa0",
+        "size": 14328
+      },
+      "inst_pat": {
+        "path": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat",
+        "sha256": "5b634f2fb32dcbc82ab55cb49d22827777bf14cb52d9e3b6bebc6cfd8cde4a6d",
+        "size": 18304
+      }
+    }
+  },
+  "git": {
+    "commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+    "dirty": true
+  },
+  "log": {
+    "exists": true,
+    "path": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346/soc_sram_axi_bench_test_seed1.log",
+    "sha256": "d25494918c59526b0781a5618eec1da082f1a3d8eb0d0e8fd22d7936e6981fd1",
+    "size": 6832
+  },
+  "reasons": [],
+  "run_id": "soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346",
+  "schema_version": 1,
+  "scope": "ip_bench",
+  "seed": "1",
+  "sim_exit_code": 0,
+  "status": "PASS",
+  "test": "soc_sram_axi_bench_test",
+  "timing": {
+    "elapsed_sec": 2,
+    "end": "2026-12-31T06:04:48Z",
+    "start": "2026-12-31T06:04:46Z"
+  },
+  "tool": {
+    "simulator": "Synopsys VCS-MX",
+    "uvm": "1.2",
+    "vcs_version": "VCS-MX O-2018.09-1"
+  },
+  "uvm": {
+    "error": 0,
+    "fatal": 0,
+    "summaries": 1,
+    "warning": 0
+  },
+  "written_at": "2026-12-31T06:04:48Z"
+}

@@ -120,9 +120,13 @@ Requirement IDs and the protocol/scope contract are defined in
 
 ## 7. Regression Strategy
 
-- Test suites defined in `regress.py`: `smoke`, `module`, `soc`, `stress`,
-  `env_selftest` (environment/checker selftests + fw fail path), `ip_bench`
-  (standalone active benches).
+- Layered suites defined in `test_manifest.json`/`regress.py`: `tooling_selftest`,
+  `env_selftest`, `ip_directed`, `soc_smoke`, `soc_directed`, `nightly_random`
+  (plus compatibility aliases `smoke`, `module`, `soc`, `stress`, `ip_bench`, `all`).
+  Required missing cases fail gate; SKIP/NOT_IMPLEMENTED separately reported.
+- CI stages via `06_Tools_and_Scripts/ci/run_ci.sh [tooling|smoke|directed|nightly|all]`:
+  tooling fixtures no VCS; simulation stages compile/checker selftests/IP benches/SoC
+  smoke/directed; nightly runs multi-seed random scenario7 + coverage merge/SVA evidence.
 - Seeds passed via `--seeds`; each run uses `-cm_name <test>_seed<seed>` so
   functional coverage accumulates per test in `simv_uvm.vdb`.
 - Logs copied to `07_Regression_Result/<suite>/`; summary written to
@@ -138,10 +142,10 @@ Requirement IDs and the protocol/scope contract are defined in
 
 | Criterion | Target | Current |
 |---|---|---|
-| Implemented directed tests pass | All implemented suites pass | soc 10/10, env_selftest 7/7, ip_bench 4/4 (single seed) |
-| Placeholder tests | Tracked as NOT_IMPLEMENTED | dma / power / stress placeholders |
-| SVA failures | 0 | 0 (activation evidence still EV-11) |
-| UVM_ERROR/FATAL | 0 | 0 |
-| Functional coverage | Tracked, closure plan exists | updated model includes cg_plic; regenerate report with COV=1 for latest percentage (not closure) |
+| Implemented directed tests pass | All required layered suites pass | tooling 1/1 (27 fixtures), env_selftest 7/7, ip_directed 4/4, soc_smoke 1/1, soc_directed 6/6, nightly_random 3/3 PASS |
+| Placeholder tests | Tracked as NOT_IMPLEMENTED/out-of-scope | dma / power NOT_IMPLEMENTED (not PASS evidence); old stress placeholder replaced by real seeded scenario7 nightly_random |
+| SVA failures | 0 | 0; DUT assertions 58: 44 active, 14 vacuous (AXI stall activation open), 0 failed, 0 no-attempt; alt selftest 18 separate (`assertion_activation.md`) |
+| UVM_ERROR/FATAL | 0 | 0 across all required suites |
+| Functional coverage | Requirement traceable + closed/waived holes | COV=1 14 eligible runs merged: GROUP 94.05%, ASSERT 59.21%; bins/assertion holes tracked in coverage_closure_summary |
 | Requirements traceability | Requirement -> stimulus/checker/coverage | EV-00..09 implemented/tested; refinement EV-11 |
 | Bug closure | All found bugs fixed/waived with evidence | arready probe fixed; issue #1 PASS/FAIL fixed; issue #2 EV-06..09 checkers/tests fixed; waiver policy EV-14 |

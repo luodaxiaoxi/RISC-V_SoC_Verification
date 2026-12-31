@@ -15,6 +15,7 @@ class axi_monitor extends uvm_monitor;
     bit [15:0]  strb;
     bit         last;
     bit [7:0]   wid;
+    int unsigned stall;
   } w_beat_t;
 
   axi_agent_cfg cfg;
@@ -33,6 +34,15 @@ class axi_monitor extends uvm_monitor;
   bit      aw_wlen_err_q[$];
   axi_item b_pending_q[$];
   w_beat_t w_early_q[$];
+
+  // Coverage/observation metadata (EV-11)
+  longint unsigned cycle_cnt;
+  int unsigned ar_stall_cnt;
+  int unsigned aw_stall_cnt;
+  int unsigned w_stall_cnt;
+  int unsigned r_stall_cnt;
+  int unsigned b_stall_cnt;
+  int unsigned next_accept_order;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -74,14 +84,24 @@ class axi_monitor extends uvm_monitor;
     aw_wlen_err_q.delete();
     b_pending_q.delete();
     w_early_q.delete();
+    ar_stall_cnt = 0;
+    aw_stall_cnt = 0;
+    w_stall_cnt = 0;
+    r_stall_cnt = 0;
+    b_stall_cnt = 0;
     if (cfg.state != null) cfg.state.pending_axi_txns = 0;
   endfunction
 
   function void append_w_beat(axi_item tr, w_beat_t b);
+    if (tr.data.size() == 0 && !tr.w_before_aw) begin
+      tr.aw_w_gap_cycles = (cycle_cnt >= tr.aw_accept_cycle) ?
+                           (cycle_cnt - tr.aw_accept_cycle) : 0;
+    end
     tr.data.push_back(b.data);
     tr.strb.push_back(b.strb);
     tr.last_q.push_back(b.last);
     tr.wid_q.push_back(b.wid);
+    tr.stall_cycles += b.stall;
     if (b.wid != tr.id)
       `uvm_error("AXI_MON_WID", $sformatf(
         "WID mismatch: WID=0x%02h AWID=0x%02h addr=0x%010h",
@@ -132,6 +152,8 @@ class axi_monitor extends uvm_monitor;
       end
 
       // ---------------- AR channel ----------------
+      if (vif.mon_cb.arvalid && !vif.mon_cb.arready)
+        ar_stall_cnt++;
       if (vif.mon_cb.arvalid && vif.mon_cb.arready) begin
         if ($isunknown({vif.mon_cb.araddr, vif.mon_cb.arlen, vif.mon_cb.arsize,
                         vif.mon_cb.arburst, vif.mon_cb.arid, vif.mon_cb.arprot,
@@ -150,15 +172,24 @@ class axi_monitor extends uvm_monitor;
           tr.lock       = vif.mon_cb.arlock;
           tr.start_time = $time;
           tr.epoch      = cur_epoch();
+          tr.outstanding_rd = rd_pending_q.size();
+          tr.outstanding_wr = aw_need_w_q.size() + b_pending_q.size();
+          tr.accept_order = next_accept_order++;
+          tr.stall_cycles = ar_stall_cnt;
           rd_pending_q.push_back(tr);
           rd_rlen_err_q.push_back(1'b0);
           if (cfg.state != null) cfg.state.pending_axi_txns++;
           `uvm_info("AXI_MON", $sformatf("AR addr=0x%010h len=%0d size=%0d burst=%0d id=%0d",
                     tr.addr, tr.len, tr.size, tr.burst, tr.id), UVM_HIGH)
         end
+        ar_stall_cnt = 0;
+      end else if (!vif.mon_cb.arvalid) begin
+        ar_stall_cnt = 0;
       end
 
       // ---------------- AW channel ----------------
+      if (vif.mon_cb.awvalid && !vif.mon_cb.awready)
+        aw_stall_cnt++;
       if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
         if ($isunknown({vif.mon_cb.awaddr, vif.mon_cb.awlen, vif.mon_cb.awsize,
                         vif.mon_cb.awburst, vif.mon_cb.awid, vif.mon_cb.awprot,
@@ -179,9 +210,18 @@ class axi_monitor extends uvm_monitor;
           tr.lock       = vif.mon_cb.awlock;
           tr.start_time = $time;
           tr.epoch      = cur_epoch();
+          tr.outstanding_rd = rd_pending_q.size();
+          tr.outstanding_wr = aw_need_w_q.size() + b_pending_q.size();
+          tr.accept_order = next_accept_order++;
+          tr.stall_cycles = aw_stall_cnt;
+          tr.aw_accept_cycle = cycle_cnt;
           if (cfg.state != null) cfg.state.pending_axi_txns++;
 
           // Pair any W beats that arrived before this AW.
+          if (w_early_q.size() > 0) begin
+            tr.w_before_aw = 1'b1;
+            tr.aw_w_gap_cycles = 0;
+          end
           while (w_early_q.size() > 0 && !done) begin
             w_beat_t b = w_early_q.pop_front();
             append_w_beat(tr, b);
@@ -211,9 +251,14 @@ class axi_monitor extends uvm_monitor;
           `uvm_info("AXI_MON", $sformatf("AW addr=0x%010h len=%0d size=%0d burst=%0d id=%0d",
                     tr.addr, tr.len, tr.size, tr.burst, tr.id), UVM_HIGH)
         end
+        aw_stall_cnt = 0;
+      end else if (!vif.mon_cb.awvalid) begin
+        aw_stall_cnt = 0;
       end
 
       // ---------------- W channel ----------------
+      if (vif.mon_cb.wvalid && !vif.mon_cb.wready)
+        w_stall_cnt++;
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
         if ($isunknown({vif.mon_cb.wdata, vif.mon_cb.wstrb,
                         vif.mon_cb.wlast, vif.mon_cb.wid})) begin
@@ -226,11 +271,17 @@ class axi_monitor extends uvm_monitor;
           b.strb = vif.mon_cb.wstrb;
           b.last = vif.mon_cb.wlast;
           b.wid  = vif.mon_cb.wid;
+          b.stall = w_stall_cnt;
           handle_w_beat(b);
         end
+        w_stall_cnt = 0;
+      end else if (!vif.mon_cb.wvalid) begin
+        w_stall_cnt = 0;
       end
 
       // ---------------- B channel ----------------
+      if (vif.mon_cb.bvalid && !vif.mon_cb.bready)
+        b_stall_cnt++;
       if (vif.mon_cb.bvalid && vif.mon_cb.bready) begin
         if ($isunknown({vif.mon_cb.bid, vif.mon_cb.bresp})) begin
           `uvm_error("AXI_MON_XZ", "B payload contains X/Z on handshake")
@@ -248,9 +299,15 @@ class axi_monitor extends uvm_monitor;
               vif.mon_cb.bid, vif.mon_cb.bresp))
           end else begin
             axi_item tr = b_pending_q[idx];
+            foreach (b_pending_q[j]) begin
+              if (j != idx && b_pending_q[j].accept_order < tr.accept_order &&
+                  b_pending_q[j].id != tr.id)
+                tr.cross_id_order = 1'b1;
+            end
             b_pending_q.delete(idx);
             tr.resp = vif.mon_cb.bresp;
             tr.resp_q.push_back(vif.mon_cb.bresp);
+            tr.stall_cycles += b_stall_cnt;
             tr.end_time = $time;
             tr.complete = 1'b1;
             if (cfg.state != null && cfg.state.pending_axi_txns > 0)
@@ -259,9 +316,14 @@ class axi_monitor extends uvm_monitor;
             `uvm_info("AXI_MON", {"DONE ", tr.convert2string()}, UVM_HIGH)
           end
         end
+        b_stall_cnt = 0;
+      end else if (!vif.mon_cb.bvalid) begin
+        b_stall_cnt = 0;
       end
 
       // ---------------- R channel ----------------
+      if (vif.mon_cb.rvalid && !vif.mon_cb.rready)
+        r_stall_cnt++;
       if (vif.mon_cb.rvalid && vif.mon_cb.rready) begin
         if ($isunknown({vif.mon_cb.rid, vif.mon_cb.rdata,
                         vif.mon_cb.rresp, vif.mon_cb.rlast})) begin
@@ -291,6 +353,12 @@ class axi_monitor extends uvm_monitor;
                   "Read beats=%0d != len+1=%0d addr=0x%010h",
                   tr.data.size(), tr.beat_count(), tr.addr))
               end
+              for (int j = 0; j < rd_pending_q.size(); j++) begin
+                if (j != idx && rd_pending_q[j].accept_order < tr.accept_order &&
+                    rd_pending_q[j].id != tr.id)
+                  tr.cross_id_order = 1'b1;
+              end
+              tr.stall_cycles += r_stall_cnt;
               rd_pending_q.delete(idx);
               rd_rlen_err_q.delete(idx);
               tr.end_time = $time;

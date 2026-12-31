@@ -36,6 +36,11 @@ RUN_TS=$(date -u +%Y%m%dT%H%M%SZ)
 RUN_ID=${SOC_RUN_ID:-${TEST}_seed${SEED}_${RUN_TS}_$$_${RANDOM}}
 RUN_DIR="$WORK/runs/$RUN_ID"
 mkdir -p "$RUN_DIR"
+GIT_COMMIT=$(cd "$PROJECT_ROOT" && git rev-parse HEAD 2>/dev/null || echo unknown)
+GIT_DIRTY=0
+if [ "$GIT_COMMIT" != "unknown" ] && [ -n "$(cd "$PROJECT_ROOT" && git status --porcelain 2>/dev/null)" ]; then
+  GIT_DIRTY=1
+fi
 
 LOCK_FILE="$WORK/locks/${TEST}_seed${SEED}.lock"
 exec 9>"$LOCK_FILE"
@@ -96,6 +101,17 @@ if [ -f "$SIM_LOG" ]; then
   cp -f "$SIM_LOG" "$LOG"
 fi
 
+# EV-11: snapshot this run's coverage testdata into the isolated run workspace
+# so merge/reporting never depends on accumulated global VDB contents.
+CM_TESTDATA="$WORK/simv_uvm.vdb/snps/coverage/db/testdata/$CM_NAME"
+RUN_COV_SNAPSHOT=""
+if [ -d "$CM_TESTDATA" ]; then
+  RUN_COV_SNAPSHOT="$RUN_DIR/coverage_testdata"
+  rm -rf "$RUN_COV_SNAPSHOT"
+  mkdir -p "$RUN_COV_SNAPSHOT"
+  cp -rf "$CM_TESTDATA/." "$RUN_COV_SNAPSHOT/"
+fi
+
 RESULT_CMD_ARGS=()
 for arg in "${CMD[@]}" -l "$SIM_LOG"; do
   RESULT_CMD_ARGS+=("--cmd-arg=$arg")
@@ -113,6 +129,10 @@ python3 "$RUN_RESULT" write \
   --fw-dir "$FW_DIR" \
   --cm-name "$CM_NAME" \
   --coverage-vdb "$WORK/simv_uvm.vdb" \
+  --coverage-snapshot "$RUN_COV_SNAPSHOT" \
+  --scope "${TEST_SCOPE:-unknown}" \
+  --coverage-eligible "${TEST_COVERAGE_ELIGIBLE:-0}" \
+  --git-commit "$GIT_COMMIT" --git-dirty "$GIT_DIRTY" \
   "${RESULT_CMD_ARGS[@]}"
 cp -f "$RUN_DIR/result.json" "${LOG%.log}.result.json"
 

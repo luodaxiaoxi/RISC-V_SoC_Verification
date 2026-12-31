@@ -87,8 +87,9 @@ class soc_env extends uvm_env;
     irq_agt.mon.ap.connect(sb.irq_imp);
     irq_agt.mon.ap.connect(cov.irq_imp);
 
-    // Reset event monitor -> scoreboard reset handling (RAL/ref model/completion)
+    // Reset event monitor -> scoreboard + coverage reset lifecycle tracking
     rst_agt.mon.ap.connect(sb.reset_imp);
+    rst_agt.mon.ap.connect(cov.reset_imp);
 
     // Completion mailbox monitor subscribes to AXI writes
     axi_agt.mon.ap.connect(status_mon.axi_imp);

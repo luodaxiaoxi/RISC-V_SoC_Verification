@@ -119,25 +119,56 @@ Empty directories/missing logs/non-zero errors return non-zero.
 Regression:
 
 ```bash
-python3 06_Tools_and_Scripts/regression/regress.py --suite soc --seeds 1
-python3 06_Tools_and_Scripts/regression/regress.py --suite env_selftest --seeds 1
-python3 06_Tools_and_Scripts/regression/regress.py --suite ip_bench --seeds 1
+python3 06_Tools_and_Scripts/regression/regress.py --suite tooling_selftest --no-compile
+python3 06_Tools_and_Scripts/regression/regress.py --suite env_selftest
+python3 06_Tools_and_Scripts/regression/regress.py --suite ip_directed
+python3 06_Tools_and_Scripts/regression/regress.py --suite soc_smoke
+python3 06_Tools_and_Scripts/regression/regress.py --suite soc_directed
+python3 06_Tools_and_Scripts/regression/regress.py --suite nightly_random --seeds 1,2,3
+./06_Tools_and_Scripts/ci/run_ci.sh tooling|smoke|directed|nightly|all
 ```
 
-Empty suites/seeds fail. Runner ensures build once unless `--no-compile`, removes
-stale logs, runs tests, copies fresh logs, re-checks `parse_logs.py --check`,
-and writes summaries under `07_Regression_Result/`.
+Layered suites are defined in `05_Verification/06_Testplan/test_manifest.json`
+(schema v2: test_id/class/scope/implemented/status/firmware/parameters/seeds/
+timeout/expected_checks/coverage_goals/coverage_eligible plus `suites`).
+Required tests missing or unimplemented fail the gate; SKIP/NOT_IMPLEMENTED are
+reported separately and not counted as PASS. Compatibility aliases `smoke`,
+`module`, `soc`, `stress`, `ip_bench`, `all` remain. `--seeds` defaults to each
+test's manifest seeds (nightly_random uses seeds 1,2,3). Runner ensures build once
+unless `--no-compile`, removes stale logs, runs tests, copies fresh logs, re-checks
+`parse_logs.py --check`, and writes summaries with PASS/FAIL/SKIP/NOT_IMPLEMENTED
+counts under `07_Regression_Result/`.
 
-Test metadata skeleton: `05_Verification/06_Testplan/test_manifest.json`
-(test_id, class, scope, implemented/status, firmware profile, parameters, seeds,
-timeout, expected_checks, coverage_goals). `soc_env_selftest` / `soc_protocol_selftest`
-are environment/protocol selftests and not DUT functional coverage evidence;
-`ip_bench` contains standalone active Timer APB, SRAM AXI, ROM AXI and
-AXI->AHB->APB bridge/subsystem benches (main SoC CPU stays in reset).
+Tooling selftest (`06_Tools_and_Scripts/tests/tooling_selftest.py`, also
+`make tooling_selftest`): 27 fixtures covering parser failure matrix, result
+exit-code/timeout reasons, firmware/build manifest freshness/mutation/missing
+outputs, manifest schema/class existence, and lint non-placeholder failure
+behavior; does not require VCS simulation.
+
+Per-run `result.json` records run/test/seed/scope/coverage_eligible,
+git commit+dirty, tool VCS/UVM version, exact command, timing, exit code, UVM
+counts, firmware status, checker/scoreboard/bridge/pending flags, log path and
+per-run coverage snapshot path. `run_test.sh` snapshots this run's coverage
+testdata under its isolated `work/runs/<run_id>/coverage_testdata/`.
+
+`env_selftest` (env/protocol/completion/memory/timer-oracle/bridge selftests +
+fw_fail) and `tooling_selftest` are not DUT pass coverage; `ip_directed` has
+standalone active Timer APB, SRAM AXI, ROM AXI and AXI->AHB->APB bridge/subsystem
+benches (main SoC CPU stays in reset); `nightly_random` runs scenario 7 seeded
+random SRAM/Timer traffic. DMA/power are NOT_IMPLEMENTED/out-of-scope in manifest.
 
 ## Other scripts
 
-- `coverage/gen_coverage_report.sh` — urg report from `simv_uvm.vdb`.
+- `coverage/gen_coverage_report.sh` — EV-11 coverage merge/report: calls
+  `merge_coverage.py` to select only PASS, coverage_eligible, build/firmware/cov-
+  compatible per-run snapshots, copies them into a temporary VDB, runs urg
+  (`-format both`), writes `05_Verification/05_Coverage/coverage_report/` and
+  `coverage_merge_manifest.json` (selected run IDs/excluded reasons); then
+  `extract_assertion_activation.py` parses `asserts.txt` into
+  `assertion_activation.{json,md}` recording attempts/real successes/vacuous SVA.
+- `coverage/merge_coverage.py`, `coverage/extract_assertion_activation.py` — see above.
+- `ci/run_ci.sh` — layered CI stages `tooling`, `smoke`, `directed`, `nightly`, `all`
+  writing logs under `07_Regression_Result/ci_<stage>_<timestamp>/`.
 - `lint/lint.sh` — SpyGlass `lint/lint_rtl` one-click flow (expands the VCS-style
   filelist, runs `sg_shell`, writes `08_Analysis_and_Signoff/01_Lint_Report/lint_rtl.rpt`;
   also `make lint`). Exit codes: 0 clean, 2 Fatal/Error reported, 1 tool failure.

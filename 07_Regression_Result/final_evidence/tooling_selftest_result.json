@@ -1,0 +1,145 @@
+{
+  "cases": [
+    {
+      "detail": "rc=0 out=PASS valid seed=",
+      "name": "parser:valid",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL missing_log seed= reasons: log file missing",
+      "name": "parser:missing_log",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL empty seed= reasons: log file empty",
+      "name": "parser:empty",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL missing_summary seed= reasons: missing UVM Report Summary; missing normal UVM finish ($finish from uvm_root.svh)",
+      "name": "parser:missing_summary",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL multi_summary_last_fails seed= reasons: UVM_ERROR=3",
+      "name": "parser:multi_summary_last_fails",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL pending_nonzero seed= reasons: pending transactions ax=1 apb=0",
+      "name": "parser:pending_nonzero",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL missing_test_done seed= reasons: missing Test Completion marker ([TEST_DONE])",
+      "name": "parser:missing_test_done",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL missing_finish seed= reasons: missing normal UVM finish ($finish from uvm_root.svh)",
+      "name": "parser:missing_finish",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL sim_fatal seed= reasons: simulator fatal error detected",
+      "name": "parser:sim_fatal",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1 out=FAIL timeout_text seed= reasons: timeout detected",
+      "name": "parser:timeout_text",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 status=PASS reasons=[]",
+      "name": "run_result:pass",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 status=FAIL reasons=['simulator_exit=1']",
+      "name": "run_result:sim_exit1",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 status=FAIL reasons=['simulator_exit=124', 'runner_wall_clock_timeout']",
+      "name": "run_result:timeout124",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 status=FAIL reasons=['log file missing']",
+      "name": "run_result:missing_log_result",
+      "status": "PASS"
+    },
+    {
+      "detail": "",
+      "name": "manifest:schema",
+      "status": "PASS"
+    },
+    {
+      "detail": "missing classes: []",
+      "name": "manifest:test_classes_exist",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1",
+      "name": "lint:missing_filelist_non_pass",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1",
+      "name": "lint:missing_tool_non_pass",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 out=1b9911718ce8fe260e4e5110f6e0522ec9dfa36162f91710b255b5a029f53240",
+      "name": "build_manifest:fw_write",
+      "status": "PASS"
+    },
+    {
+      "detail": "[fw-check] FRESH firmware_id=1b9911718ce8fe260e4e5110f6e0522ec9dfa36162f91710b255b5a029f53240",
+      "name": "build_manifest:fw_fresh",
+      "status": "PASS"
+    },
+    {
+      "detail": "[fw-check] STALE: output hash mismatch: /tmp/soc_tooling_selftest_29e7is43/fw/data.pat",
+      "name": "build_manifest:fw_output_mutation_stale",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=1",
+      "name": "build_manifest:fw_missing_output_fails",
+      "status": "PASS"
+    },
+    {
+      "detail": "rc=0 out=341ff07228dea677136f7823a5bdf552593c4f8b6b134df465456f0cee2e42d6",
+      "name": "build_manifest:build_write",
+      "status": "PASS"
+    },
+    {
+      "detail": "[build-check] FRESH build_id=341ff07228dea677136f7823a5bdf552593c4f8b6b134df465456f0cee2e42d6",
+      "name": "build_manifest:build_fresh",
+      "status": "PASS"
+    },
+    {
+      "detail": "[build-check] STALE: inputs/options/tool/firmware changed (manifest=341ff07228dea677136f7823a5bdf552593c4f8b6b134df46545",
+      "name": "build_manifest:build_macro_stale",
+      "status": "PASS"
+    },
+    {
+      "detail": "[build-check] STALE: inputs/options/tool/firmware changed (manifest=341ff07228dea677136f7823a5bdf552593c4f8b6b134df46545",
+      "name": "build_manifest:build_source_stale",
+      "status": "PASS"
+    },
+    {
+      "detail": "[build-check] STALE: /tmp/soc_tooling_selftest_29e7is43/work/simv_uvm missing or not executable",
+      "name": "build_manifest:build_missing_simv_stale",
+      "status": "PASS"
+    }
+  ],
+  "fail": 0,
+  "pass": 27,
+  "schema_version": 1,
+  "suite": "tooling_selftest",
+  "timestamp": "2026-12-31T06:04:22Z",
+  "total": 27
+}

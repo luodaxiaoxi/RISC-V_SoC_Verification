@@ -1,0 +1,53 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_memory_selftest +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_memory_selftest_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_memory_selftest_seed1_20261231T060432Z_130606_22117/soc_memory_selftest_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_memory_selftest...
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_memory_selftest.svh(348) @ 0: uvm_test_top [MEM_SELFTEST] Byte-addressable memory model selftest PASS (pat/WSTRB/burst/mask/fault/ERR-policy)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_memory_selftest.svh(350) @ 0: uvm_test_top [SB_SUMMARY]   MEM_SELFTEST: pat parser, valid mask, WSTRB/lane, burst, fault injection, ERR policy passed
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_memory_selftest.svh(352) @ 0: uvm_test_top [TEST_COMPLETE] test=soc_memory_selftest
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 0: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(273) @ 0: uvm_test_top.sb [SB_SUMMARY] 
+  AXI: rd=4 wr=2 (rom_rd=0 sram_rd=1 sram_wr=1 apb=0 err=3)
+  APB: rd=0 wr=0 timer_ops=0 (timer_rd=0 timer_wr=0)
+  IRQ: timer0=0 xintc=0 plic_me=0 claim=0/0/0/0 complete=0/0/0/0
+  FW : done=0 pass=0  MEM: bytes_written=16 bytes_checked=16 mismatches=16
+  PEND: axi=0 apb=0
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_catcher.svh(705) @ 0: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    4
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    4
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 0: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    7
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[MEM_SELFTEST]     1
+[RNTST]     1
+[SB_SUMMARY]     2
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[UVM/REPORT/CATCHER]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time                    0
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 000 ps
+CPU Time:      1.150 seconds;       Data structure size: 185.8Mb
+Thu Dec 31 14:04:35 2026

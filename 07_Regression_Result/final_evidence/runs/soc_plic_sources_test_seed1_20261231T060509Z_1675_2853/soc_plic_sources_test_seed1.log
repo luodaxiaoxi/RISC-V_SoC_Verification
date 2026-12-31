@@ -1,0 +1,222 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_plic_sources_test +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_plic_sources_test_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SCENARIO=6 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_plic_sources_test_seed1_20261231T060509Z_1675_2853/soc_plic_sources_test_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:05 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_plic_sources_test...
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/axi_cov.svh, 12
+soc_uvm_pkg, "soc_uvm_pkg::axi_cov::cg_axi"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::axi_cov::cg_axi'
+  
+  Covergroup Instance: tb_top.me.obj.cg_axi 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/apb_cov.svh, 13
+soc_uvm_pkg, "soc_uvm_pkg::apb_cov::cg_apb"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::apb_cov::cg_apb'
+  
+  Covergroup Instance: tb_top.me.obj.cg_apb 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/cross_coverage/cross_cov.svh, 9
+soc_uvm_pkg, "soc_uvm_pkg::cross_cov::cg_bus"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::cross_cov::cg_bus'
+  
+  Covergroup Instance: tb_top.me.obj.cg_bus 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 7
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_fw"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_fw'
+  
+  Covergroup Instance: tb_top.me.obj.cg_fw 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 29
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_irq"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_irq'
+  
+  Covergroup Instance: tb_top.me.obj.cg_irq 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 47
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_plic"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_plic'
+  
+  Covergroup Instance: tb_top.me.obj.cg_plic 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 71
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_reset"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_reset'
+  
+  Covergroup Instance: tb_top.me.obj.cg_reset 
+  Design hierarchy: soc_uvm_pkg
+
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(98) @ 0: uvm_test_top [TEST] Starting virtual sequence soc_smoke_vseq
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_driver.svh(29) @ 0: uvm_test_top.env.rst_agt.drv [RST_DRV] Asserting reset: RESET kind=RESET_REQ hold_cycles=20 post_cycles=0 epoch=0 complete=0 canceled=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(51) @ 50: uvm_test_top.env.sb [SB_RST] Reset ASSERT epoch=1: RAL/ref_model/completion cleared
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_monitor.svh(62) @ 50: uvm_test_top.env.rst_agt.mon [RST_MON] Reset ASSERT observed epoch=1 in_flight_axi=0 in_flight_apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_driver.svh(37) @ 2000: uvm_test_top.env.rst_agt.drv [RST_DRV] Reset released
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(55) @ 2050: uvm_test_top.env.sb [SB_RST] Reset RELEASE epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_monitor.svh(73) @ 2050: uvm_test_top.env.rst_agt.mon [RST_MON] Reset RELEASE observed epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 521250: uvm_test_top.env.sb [SB_IRQ] timer_irq[0]  rising edge src=18 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=5
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 527050: uvm_test_top.env.sb [SB_IRQ] timer_irq[1]  rising edge src=19 epoch=1 pending=0x1 en=0xf prio=0x20c41 th=5
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 530650: uvm_test_top.env.sb [SB_IRQ] timer_irq[2]  rising edge src=20 epoch=1 pending=0x3 en=0xf prio=0x20c41 th=5
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 534250: uvm_test_top.env.sb [SB_IRQ] timer_irq[3]  rising edge src=21 epoch=1 pending=0x7 en=0xf prio=0x20c41 th=5
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 544250: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0xf en=0xf act=0x0 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 544250: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 561250: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=21 idx=3 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 561250: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=21 id=21 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 561450: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x7 en=0xf act=0x8 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 561450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 563050: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x7 en=0xf act=0x8 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 563050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 564950: uvm_test_top.env.sb [SB_IRQ] timer_irq[3] falling edge src=21 epoch=1 pending=0x7 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 569450: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=21 idx=3 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 569450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=21 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 577650: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=20 idx=2 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 577650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=20 id=20 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 577850: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x3 en=0xf act=0x4 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 577850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 579450: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x3 en=0xf act=0x4 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 579450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 581150: uvm_test_top.env.sb [SB_IRQ] timer_irq[2] falling edge src=20 epoch=1 pending=0x3 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 585650: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=20 idx=2 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 585650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=20 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 593650: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=19 idx=1 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 593650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=19 id=19 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 593850: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x1 en=0xf act=0x2 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 593850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 595450: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x1 en=0xf act=0x2 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 595450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 597150: uvm_test_top.env.sb [SB_IRQ] timer_irq[1] falling edge src=19 epoch=1 pending=0x1 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 598050: uvm_test_top.env.sb [SB_IRQ] timer_irq[1]  rising edge src=19 epoch=1 pending=0x1 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 599150: uvm_test_top.env.sb [SB_IRQ] timer_irq[1] falling edge src=19 epoch=1 pending=0x1 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 600050: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=19 idx=1 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 600050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=19 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 608050: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 608050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=18 id=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 608250: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x0 en=0xf act=0x1 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 608250: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 611650: uvm_test_top.env.sb [SB_IRQ] timer_irq[0] falling edge src=18 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 612750: uvm_test_top.env.sb [SB_IRQ] timer_irq[0]  rising edge src=18 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 613650: uvm_test_top.env.sb [SB_IRQ] timer_irq[0] falling edge src=18 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 614650: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 614650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 696750: uvm_test_top.env.sb [SB_IRQ] timer_irq[0]  rising edge src=18 epoch=1 pending=0x0 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 699050: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x1 en=0x9 act=0x0 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 699050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 700350: uvm_test_top.env.sb [SB_IRQ] timer_irq[1]  rising edge src=19 epoch=1 pending=0x1 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 703950: uvm_test_top.env.sb [SB_IRQ] timer_irq[2]  rising edge src=20 epoch=1 pending=0x3 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 707550: uvm_test_top.env.sb [SB_IRQ] timer_irq[3]  rising edge src=21 epoch=1 pending=0x7 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 709050: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 709050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=18 id=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 709250: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0xe en=0x9 act=0x1 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 709250: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 710850: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0xe en=0x9 act=0x1 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 710850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 712550: uvm_test_top.env.sb [SB_IRQ] timer_irq[0] falling edge src=18 epoch=1 pending=0xe en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 713150: uvm_test_top.env.sb [SB_IRQ] timer_irq[0]  rising edge src=18 epoch=1 pending=0xe en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 714550: uvm_test_top.env.sb [SB_IRQ] timer_irq[0] falling edge src=18 epoch=1 pending=0xe en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 715450: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 715450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 723450: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=21 idx=3 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 723450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=21 id=21 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 723650: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x6 en=0x9 act=0x8 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 723650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 726950: uvm_test_top.env.sb [SB_IRQ] timer_irq[3] falling edge src=21 epoch=1 pending=0x6 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 728850: uvm_test_top.env.sb [SB_IRQ] timer_irq[3]  rising edge src=21 epoch=1 pending=0x6 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 728950: uvm_test_top.env.sb [SB_IRQ] timer_irq[3] falling edge src=21 epoch=1 pending=0x6 en=0x9 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 729850: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=21 idx=3 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 729850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=21 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 1075450: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x6 en=0xf act=0x0 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 1075450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 1084050: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=20 idx=2 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 1084050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=20 id=20 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 1084250: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x2 en=0xf act=0x4 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 1084250: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 1085850: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x2 en=0xf act=0x4 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 1085850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1087550: uvm_test_top.env.sb [SB_IRQ] timer_irq[2] falling edge src=20 epoch=1 pending=0x2 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1088250: uvm_test_top.env.sb [SB_IRQ] timer_irq[2]  rising edge src=20 epoch=1 pending=0x2 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1089550: uvm_test_top.env.sb [SB_IRQ] timer_irq[2] falling edge src=20 epoch=1 pending=0x2 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 1090450: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=20 idx=2 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 1090450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=20 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 1098450: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=19 idx=1 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 1098450: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=19 id=19 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 1098650: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x0 en=0xf act=0x2 prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 1098650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1101950: uvm_test_top.env.sb [SB_IRQ] timer_irq[1] falling edge src=19 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1103250: uvm_test_top.env.sb [SB_IRQ] timer_irq[1]  rising edge src=19 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 1103950: uvm_test_top.env.sb [SB_IRQ] timer_irq[1] falling edge src=19 epoch=1 pending=0x0 en=0xf prio=0x20c41 th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 1104850: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=19 idx=1 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 1104850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=19 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh(113) @ 1572850: uvm_test_top.env.status_mon [STATUS_MON] Completion accepted: test_id=1 epoch=1 status=PASS
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/02_Sequence/soc_virtual_sequence/soc_base_vseq.svh(47) @ 1572950: uvm_test_top.env.vsqr@@vseq [VSEQ] Firmware finished: PASS (test_id=1 epoch=1 cycles=15710)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(87) @ 1574750: uvm_test_top [TEST] Bounded drain complete in 8 cycles (quiet=8)
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 1574750: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_bridge_checker.svh(249) @ 1574750: uvm_test_top.env.brg_chk [BRG_SUMMARY] matched=56 axi_seen=56 apb_seen=56 mismatches=0 reset_skipped=0 pending=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(273) @ 1574750: uvm_test_top.env.sb [SB_SUMMARY] 
+  AXI: rd=106 wr=37 (rom_rd=80 sram_rd=3 sram_wr=0 apb=60 err=0)
+  APB: rd=20 wr=36 timer_ops=56 (timer_rd=20 timer_wr=36)
+  IRQ: timer0=4 xintc=14 plic_me=8 claim=2/2/2/2 complete=2/2/2/2
+  FW : done=1 pass=1  MEM: bytes_written=0 bytes_checked=3392 mismatches=0
+  PEND: axi=0 apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(57) @ 1574750: uvm_test_top [RAL] Timer RAL mirror: t1_load=0x00000028 t1_ctrl=0x00000000 t1_status=0x00000000
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(62) @ 1574750: uvm_test_top [TEST_COMPLETE] test=soc_plic_sources_test time=1574750 epoch=1 pending_axi=0 pending_apb=0
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 1574750: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :  108
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[BRG_SUMMARY]     1
+[IRQ_MON]    32
+[RAL]     1
+[RNTST]     1
+[RST_DRV]     2
+[RST_MON]     2
+[SB_IRQ]    60
+[SB_RST]     2
+[SB_SUMMARY]     1
+[STATUS_MON]     1
+[TEST]     2
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[VSEQ]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time              1574750
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 157475000 ps
+CPU Time:     11.380 seconds;       Data structure size: 185.9Mb
+Thu Dec 31 14:05:22 2026

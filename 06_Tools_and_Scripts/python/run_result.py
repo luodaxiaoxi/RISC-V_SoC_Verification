@@ -95,6 +95,16 @@ def cmd_write(args):
             "warning": parsed["uvm_warning"],
             "summaries": parsed["summaries"],
         },
+        "scope": getattr(args, "scope", "unknown"),
+        "coverage_eligible": bool(int(getattr(args, "coverage_eligible", "0") or 0)),
+        "git": {"commit": getattr(args, "git_commit", "") or "unknown",
+                "dirty": bool(int(getattr(args, "git_dirty", "0") or 0))},
+        "tool": {
+            "simulator": "Synopsys VCS-MX",
+            "vcs_version": ((build.get("vcs") or {}).get("version") or
+                            (fw.get("tool") or {}).get("version")),
+            "uvm": "1.2",
+        },
         "checks": {
             "uvm_report_summary": parsed["has_summary"],
             "final_summary_complete": parsed["summary_complete"],
@@ -105,6 +115,9 @@ def cmd_write(args):
             "timeout": parsed["timeout"],
             "firmware_done": parsed["firmware_done"],
             "firmware_pass": parsed["firmware_pass"],
+            "firmware_status": parsed.get("firmware_status"),
+            "bridge_summary": parsed.get("has_bridge_summary", False),
+            "bridge_mismatches": parsed.get("bridge_mismatches"),
             "pending_transactions": {
                 "axi": parsed["pending_axi"],
                 "apb": parsed["pending_apb"],
@@ -125,6 +138,9 @@ def cmd_write(args):
         "coverage": {
             "cm_name": args.cm_name,
             "vdb": args.coverage_vdb,
+            "snapshot": getattr(args, "coverage_snapshot", ""),
+            "snapshot_present": bool(getattr(args, "coverage_snapshot", "") and
+                                     os.path.isdir(getattr(args, "coverage_snapshot", ""))),
         },
         "timing": {
             "start": args.start,
@@ -155,6 +171,11 @@ def main():
     p.add_argument("--fw-dir", default="")
     p.add_argument("--cm-name", default="")
     p.add_argument("--coverage-vdb", default="")
+    p.add_argument("--scope", default="unknown")
+    p.add_argument("--coverage-eligible", default="0")
+    p.add_argument("--git-commit", default="")
+    p.add_argument("--git-dirty", default="0")
+    p.add_argument("--coverage-snapshot", default="")
     p.add_argument("--cmd-arg", action="append", default=[])
     p.set_defaults(func=cmd_write)
     args = ap.parse_args()

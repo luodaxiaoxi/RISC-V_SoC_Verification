@@ -17,7 +17,7 @@ SEED  ?= 1
 SUITE ?= soc
 SEEDS ?= 1
 
-.PHONY: check_env fw rtl run clean uvm_compile uvm_run regress cov lint
+.PHONY: check_env fw rtl run clean uvm_compile uvm_run regress cov lint tooling_selftest ci
 
 check_env:
 	./06_Tools_and_Scripts/check_env.sh
@@ -58,3 +58,10 @@ cov:
 # ---------------------------------------------------------------------------
 lint:
 	./06_Tools_and_Scripts/lint/lint.sh
+
+tooling_selftest:
+	python3 06_Tools_and_Scripts/tests/tooling_selftest.py --project-root $(PROJECT_ROOT) \
+	  --json-out 07_Regression_Result/tooling_selftest/tooling_selftest_result.json
+
+ci:
+	./06_Tools_and_Scripts/ci/run_ci.sh $(STAGE)

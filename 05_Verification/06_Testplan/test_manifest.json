@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": "RISC-V_SoC_Verification",
   "dut": "minimal C910 SoC (04_RTL/soc_top/soc_top.v)",
   "firmware_profiles": {
@@ -40,7 +40,8 @@
         "cg_apb",
         "cg_fw"
       ],
-      "notes": "Reset + boot + basic AXI/APB/IRQ activity"
+      "notes": "Reset + boot + basic AXI/APB/IRQ activity",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_bus_test",
@@ -71,7 +72,8 @@
         "cg_apb",
         "cx_dir_region"
       ],
-      "notes": "Firmware scenario 2 timer polling + AXI/APB activity/readback checks"
+      "notes": "Firmware scenario 2 timer polling + AXI/APB activity/readback checks",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_memory_test",
@@ -101,7 +103,8 @@
         "cg_axi",
         "cx_dir_region"
       ],
-      "notes": "Firmware scenario 1 uncached SRAM read/write verified by byte-addressable memory model (EV-07)"
+      "notes": "Firmware scenario 1 uncached SRAM read/write verified by byte-addressable memory model (EV-07)",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_interrupt_test",
@@ -132,7 +135,8 @@
         "cg_irq",
         "cg_fw"
       ],
-      "notes": "Firmware scenario 3 Timer IRQ -> concentrator -> PLIC -> CPU path"
+      "notes": "Firmware scenario 3 Timer IRQ -> concentrator -> PLIC -> CPU path",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_reset_test",
@@ -161,7 +165,8 @@
         "cg_axi",
         "cg_apb"
       ],
-      "notes": "Extended reset hold + quiet outputs + mid-traffic reset with epoch-2 completion"
+      "notes": "Extended reset hold + quiet outputs + mid-traffic reset with epoch-2 completion",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_env_selftest",
@@ -188,7 +193,8 @@
         "env_cfg_vif_item_selftest"
       ],
       "coverage_goals": [],
-      "notes": "EV-03 verification of typed per-agent cfg/VIF isolation and deep copy/compare; not DUT function coverage"
+      "notes": "EV-03 verification of typed per-agent cfg/VIF isolation and deep copy/compare; not DUT function coverage",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_protocol_selftest",
@@ -211,7 +217,8 @@
         "axi_apb_protocol_selftest_matrix"
       ],
       "coverage_goals": [],
-      "notes": "EV-04 positive/negative selftest for AXI/APB monitors and SVA using alternate VIFs; not DUT coverage"
+      "notes": "EV-04 positive/negative selftest for AXI/APB monitors and SVA using alternate VIFs; not DUT coverage",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_dma_test",
@@ -232,7 +239,9 @@
       },
       "expected_checks": [],
       "coverage_goals": [],
-      "notes": "Minimal SoC has no DMA RTL (04_RTL/dma placeholder); runner executes smoke flow only"
+      "notes": "Minimal SoC has no DMA RTL (04_RTL/dma placeholder); runner executes smoke flow only",
+      "coverage_eligible": false,
+      "skip_reason": "out of scope: no DMA/low-power RTL in minimal SoC"
     },
     {
       "test_id": "soc_power_test",
@@ -253,28 +262,44 @@
       },
       "expected_checks": [],
       "coverage_goals": [],
-      "notes": "No low-power RTL/UPF support; runner executes smoke flow only"
+      "notes": "No low-power RTL/UPF support; runner executes smoke flow only",
+      "coverage_eligible": false,
+      "skip_reason": "out of scope: no DMA/low-power RTL in minimal SoC"
     },
     {
       "test_id": "soc_stress_test",
       "class": "soc_stress_test",
-      "scope": "extended_smoke",
-      "implemented": false,
-      "status": "NOT_IMPLEMENTED",
+      "scope": "nightly_random",
+      "implemented": true,
+      "status": "IMPLEMENTED",
       "firmware": "test_min",
       "parameters": {
-        "sw_scenario": 0,
+        "sw_scenario": 7,
         "sw_test_id": 1
       },
       "seeds": [
-        1
+        1,
+        2,
+        3
       ],
       "timeout": {
         "max_fw_cycles": 400000
       },
-      "expected_checks": [],
-      "coverage_goals": [],
-      "notes": "Placeholder extended-timeout firmware scenario 0; randomized stress/reset stimulus is future work"
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "axi_sram_access",
+        "apb_timer_ops"
+      ],
+      "coverage_goals": [
+        "cg_axi",
+        "cg_apb",
+        "cg_fw"
+      ],
+      "notes": "EV-12 seeded randomized scenario 7: legal byte/halfword/word/doubleword uncached SRAM traffic + 4-channel timer config/mask/poll/clear/delay; replay from SW_SEED",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_timer_apb_bench_test",
@@ -298,7 +323,8 @@
         "monitor_items"
       ],
       "coverage_goals": [],
-      "notes": "EV-10 standalone active Timer APB bench reusing apb agent/monitor and RAL predictor"
+      "notes": "EV-10 standalone active Timer APB bench reusing apb agent/monitor and RAL predictor",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_sram_axi_bench_test",
@@ -322,7 +348,8 @@
         "monitor_items"
       ],
       "coverage_goals": [],
-      "notes": "EV-10 standalone active AXI SRAM bench reusing axi agent/monitor and scoreboard"
+      "notes": "EV-10 standalone active AXI SRAM bench reusing axi agent/monitor and scoreboard",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_rom_axi_bench_test",
@@ -346,7 +373,8 @@
         "monitor_items"
       ],
       "coverage_goals": [],
-      "notes": "EV-10 standalone active AXI ROM bench: read pattern + write-ignored read-only check"
+      "notes": "EV-10 standalone active AXI ROM bench: read pattern + write-ignored read-only check",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_bridge_bench_test",
@@ -370,7 +398,8 @@
         "monitor_items"
       ],
       "coverage_goals": [],
-      "notes": "EV-10 standalone active AXI->AHB->APB->Timer bridge/subsystem bench reusing monitors/RAL/ref model"
+      "notes": "EV-10 standalone active AXI->AHB->APB->Timer bridge/subsystem bench reusing monitors/RAL/ref model",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_error_response_test",
@@ -399,7 +428,8 @@
       "coverage_goals": [
         "cg_axi"
       ],
-      "notes": "Firmware scenario 4 ERR-region access: expected SLVERR observed and handled by load-access-fault trap"
+      "notes": "Firmware scenario 4 ERR-region access: expected SLVERR observed and handled by load-access-fault trap",
+      "coverage_eligible": true
     },
     {
       "test_id": "soc_completion_selftest",
@@ -422,7 +452,8 @@
         "completion_protocol_matrix"
       ],
       "coverage_goals": [],
-      "notes": "EV-06 synthetic completion protocol selftest: malformed/testid/epoch/duplicate/conflict/PASS/FAIL and legacy magic ignored"
+      "notes": "EV-06 synthetic completion protocol selftest: malformed/testid/epoch/duplicate/conflict/PASS/FAIL and legacy magic ignored",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_fw_fail_test",
@@ -448,7 +479,8 @@
         "fw_fail_completion"
       ],
       "coverage_goals": [],
-      "notes": "EV-06 firmware scenario 5 deliberate FAIL path: bounded wait ends with FAIL completion record"
+      "notes": "EV-06 firmware scenario 5 deliberate FAIL path: bounded wait ends with FAIL completion record",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_memory_selftest",
@@ -471,7 +503,8 @@
         "memory_model_selftest"
       ],
       "coverage_goals": [],
-      "notes": "EV-07 byte-addressable memory model selftest: pat/WSTRB/lane/valid-mask/fault-injection/ERR-policy"
+      "notes": "EV-07 byte-addressable memory model selftest: pat/WSTRB/lane/valid-mask/fault-injection/ERR-policy",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_timer_oracle_selftest",
@@ -494,7 +527,8 @@
         "timer_oracle_selftest"
       ],
       "coverage_goals": [],
-      "notes": "EV-08 Timer oracle selftest: reset/enable/mode/reload/count/mask/clear/global/event-clear priority/fault detection"
+      "notes": "EV-08 Timer oracle selftest: reset/enable/mode/reload/count/mask/clear/global/event-clear priority/fault detection",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_bridge_selftest",
@@ -517,7 +551,8 @@
         "bridge_checker_selftest"
       ],
       "coverage_goals": [],
-      "notes": "EV-09 bridge correlation checker selftest: positive AXI<->APB pairs and injected address/dir/data/lane/resp/epoch/count faults"
+      "notes": "EV-09 bridge correlation checker selftest: positive AXI<->APB pairs and injected address/dir/data/lane/resp/epoch/count faults",
+      "coverage_eligible": false
     },
     {
       "test_id": "soc_plic_sources_test",
@@ -549,7 +584,128 @@
         "cg_irq",
         "cg_plic"
       ],
-      "notes": "EV-09 firmware scenario 6: PLIC sources 18..21 threshold/enable masking, pending, priority claim/complete, unmask delivery"
+      "notes": "EV-09 firmware scenario 6: PLIC sources 18..21 threshold/enable masking, pending, priority claim/complete, unmask delivery",
+      "coverage_eligible": true
     }
-  ]
+  ],
+  "suites": {
+    "tooling_selftest": {
+      "kind": "tooling",
+      "script": "06_Tools_and_Scripts/tests/tooling_selftest.py",
+      "required": true,
+      "coverage_eligible": false,
+      "notes": "parser/manifest/build fixtures and static checks (no VCS simulation)"
+    },
+    "env_selftest": {
+      "tests": [
+        "soc_env_selftest",
+        "soc_protocol_selftest",
+        "soc_completion_selftest",
+        "soc_memory_selftest",
+        "soc_timer_oracle_selftest",
+        "soc_bridge_selftest",
+        "soc_fw_fail_test"
+      ],
+      "required": true,
+      "coverage_eligible": false
+    },
+    "ip_directed": {
+      "tests": [
+        "soc_timer_apb_bench_test",
+        "soc_sram_axi_bench_test",
+        "soc_rom_axi_bench_test",
+        "soc_bridge_bench_test"
+      ],
+      "required": true,
+      "coverage_eligible": true
+    },
+    "soc_smoke": {
+      "tests": [
+        "soc_smoke_test"
+      ],
+      "required": true,
+      "coverage_eligible": true
+    },
+    "soc_directed": {
+      "tests": [
+        "soc_bus_test",
+        "soc_memory_test",
+        "soc_interrupt_test",
+        "soc_plic_sources_test",
+        "soc_reset_test",
+        "soc_error_response_test"
+      ],
+      "required": true,
+      "coverage_eligible": true
+    },
+    "nightly_random": {
+      "tests": [
+        "soc_stress_test"
+      ],
+      "required": true,
+      "coverage_eligible": true,
+      "notes": "seeded randomized scenario 7; multi-seed regression and coverage"
+    },
+    "smoke": {
+      "alias": "soc_smoke"
+    },
+    "module": {
+      "tests": [
+        "soc_bus_test",
+        "soc_memory_test",
+        "soc_interrupt_test",
+        "soc_plic_sources_test",
+        "soc_reset_test",
+        "soc_error_response_test"
+      ],
+      "required": true,
+      "coverage_eligible": true
+    },
+    "soc": {
+      "tests": [
+        "soc_smoke_test",
+        "soc_bus_test",
+        "soc_memory_test",
+        "soc_interrupt_test",
+        "soc_plic_sources_test",
+        "soc_reset_test",
+        "soc_error_response_test"
+      ],
+      "required": true,
+      "coverage_eligible": true
+    },
+    "stress": {
+      "alias": "nightly_random"
+    },
+    "ip_bench": {
+      "alias": "ip_directed"
+    },
+    "all": {
+      "tests": [
+        "soc_smoke_test",
+        "soc_bus_test",
+        "soc_memory_test",
+        "soc_interrupt_test",
+        "soc_reset_test",
+        "soc_env_selftest",
+        "soc_protocol_selftest",
+        "soc_dma_test",
+        "soc_power_test",
+        "soc_stress_test",
+        "soc_timer_apb_bench_test",
+        "soc_sram_axi_bench_test",
+        "soc_rom_axi_bench_test",
+        "soc_bridge_bench_test",
+        "soc_error_response_test",
+        "soc_completion_selftest",
+        "soc_fw_fail_test",
+        "soc_memory_selftest",
+        "soc_timer_oracle_selftest",
+        "soc_bridge_selftest",
+        "soc_plic_sources_test"
+      ],
+      "required": false,
+      "coverage_eligible": false
+    }
+  }
 }

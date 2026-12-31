@@ -1,0 +1,49 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_bridge_selftest +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_bridge_selftest_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_bridge_selftest_seed1_20261231T060437Z_130878_15255/soc_bridge_selftest_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_bridge_selftest...
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_bridge_selftest.svh(172) @ 0: uvm_test_top [BRG_SELFTEST] Bridge checker selftest PASS (positive + addr/dir/data/lane/resp/epoch/count faults)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_bridge_selftest.svh(174) @ 0: uvm_test_top [SB_SUMMARY]   BRG_SELFTEST: positive write/read and injected address/dir/data/lane/resp/epoch/count faults passed
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_bridge_selftest.svh(176) @ 0: uvm_test_top [TEST_COMPLETE] test=soc_bridge_selftest
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 0: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_bridge_checker.svh(249) @ 0: uvm_test_top.chk [BRG_SUMMARY] matched=0 axi_seen=0 apb_seen=0 mismatches=0 reset_skipped=0 pending=0
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_catcher.svh(705) @ 0: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    9
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    9
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 0: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    7
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[BRG_SELFTEST]     1
+[BRG_SUMMARY]     1
+[RNTST]     1
+[SB_SUMMARY]     1
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[UVM/REPORT/CATCHER]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time                    0
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 000 ps
+CPU Time:      1.170 seconds;       Data structure size: 185.8Mb
+Thu Dec 31 14:04:40 2026

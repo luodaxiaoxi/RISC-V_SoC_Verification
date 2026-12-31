@@ -1,0 +1,18 @@
+Testbench Group List
+
+Total Groups Coverage Summary 
+SCORE  INST SCORE WEIGHT 
+ 94.05  94.05     1      
+
+
+Total groups in report: 7
+-------------------------------------------------------------------------------
+SCORE  INSTANCES WEIGHT GOAL   AT LEAST PER INSTANCE AUTO BIN MAX PRINT MISSING COMMENT NAME                                
+ 70.88  70.88    1      100    1        1            64           64                    soc_uvm_pkg::axi_cov::cg_axi        
+ 87.50  87.50    1      100    1        1            64           64                    soc_uvm_pkg::soc_func_cov::cg_fw    
+100.00 100.00    1      100    1        1            64           64                    soc_uvm_pkg::cross_cov::cg_bus      
+100.00 100.00    1      100    1        1            64           64                    soc_uvm_pkg::soc_func_cov::cg_irq   
+100.00 100.00    1      100    1        1            64           64                    soc_uvm_pkg::apb_cov::cg_apb        
+100.00 100.00    1      100    1        1            64           64                    soc_uvm_pkg::soc_func_cov::cg_plic  
+100.00 100.00    1      100    1        1            64           64                    soc_uvm_pkg::soc_func_cov::cg_reset 
+

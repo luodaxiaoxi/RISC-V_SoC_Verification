@@ -413,11 +413,31 @@ from internal event pulses with a small settle window, and firmware scenario 6
 independently checks PLIC_PENDING/claim-ID/order through software-visible
 registers. These probes are passive observation-only and not DUT drivers.
 
-Remaining gaps:
+Completed in fourth batch:
+- EV-11: `axi_cov` response classes separated (OKAY/EXOKAY/SLVERR/DECERR; EXOKAY legal);
+  outstanding/cross-ID-order/AW-W order/gap/stall/lane/WSTRB/4KB-boundary coverpoints; APB all
+  4 channels/global regs (non-timer bin explicitly documented ignore); `cg_reset` with in-flight
+  AXI/APB snapshots; requirement traceability table; `merge_coverage.py` merges only compatible
+  PASS coverage-eligible per-run snapshots with recorded run IDs/excluded reasons; `-cm assert`
+  assertion coverage + `extract_assertion_activation.py` records attempts/real successes and lists
+  vacuous assertions; `coverage_closure_summary.md` tracks open bins/assertions.
+- EV-12: manifest schema v2 + layered suites (`tooling_selftest`, `env_selftest`, `ip_directed`,
+  `soc_smoke`, `soc_directed`, `nightly_random`) with required/SKIP/NOT_IMPLEMENTED handling;
+  `tooling_selftest.py` 27 parser/result/manifest/build/lint fixtures; `run_result.py` records
+  scope/coverage_eligible/git(+dirty)/tool/coverage snapshot; `ci/run_ci.sh` staged CI; firmware
+  scenario 7 real seeded randomized SRAM/Timer traffic replaces placeholder stress.
+- EV-13: learning guide RAL task/function correction, RAL/reference-model/scoreboard/ISS
+  distinction, updated architecture/results/stale WB magic text, exercises with preconditions/
+  entry/normal/fault/observation and evidence-level definitions.
+- EV-14: waiver list revised with requirement/bin/owner/version/review/invalidation; cache-hit
+  SRAM waiver W-002 REVOKED; bug closure evidence updated; historical baseline metadata
+  (`historical_baseline.md`, test report notes); external RTL IP cases IP-001/IP-002/IP-003
+  tracked OPEN/BLOCKED; final verification report updated.
 
-| Gap | EV task |
-|---|---|
-| Coverage bins/traceability/SVA activation/merge policy refinement | EV-11 |
-| Full machine-readable suite/manifest gating, CI scripts; placeholder lint not gated | EV-12 |
-| Remaining teaching exercise corrections and evidence distinctions | EV-13 |
-| Waiver/signoff evidence policy and RTL dependency tracking | EV-14 |
+Remaining open items (tracked, not silently waived):
+- External RTL IP-001/IP-002 contract (FIXED/WRAP/long bursts, full 32MB SRAM window/alias).
+- 14 AXI stability SVA vacuous on current legal traffic (protocol selftest alt-interface stall
+  matrix exists; DUT/IP stall activation stimulus to be added).
+- AXI coverage bins tracked in `coverage_closure_summary.md` (fixed/long burst, W-before-AW/gap,
+  some stall/strobe crosses; EXOKAY/DECERR waiver W-103).
+- Full lint/formal/CDC/RDC/UPF signoff; DMA/low-power out of scope NOT_IMPLEMENTED.

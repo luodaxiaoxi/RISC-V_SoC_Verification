@@ -1,1 +1,1 @@
-Number of tests: 8 Total Coverage Summary   SCORE GROUP 63.64
+Number of tests: 14 | SCORE=76.63 ASSERT=59.21 GROUP=94.05

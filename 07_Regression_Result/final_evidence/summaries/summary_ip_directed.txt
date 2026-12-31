@@ -1,0 +1,11 @@
+========================================================================
+Regression Summary  suite=ip_directed  date=2026-12-31 14:04:53
+========================================================================
+TEST                         SEED   RESULT
+----------------------------------------------------
+soc_timer_apb_bench_test     1      PASS
+soc_sram_axi_bench_test      1      PASS
+soc_rom_axi_bench_test       1      PASS
+soc_bridge_bench_test        1      PASS
+----------------------------------------------------
+TOTAL=4  PASS=4  FAIL=0  SKIP=0  NOT_IMPLEMENTED=0

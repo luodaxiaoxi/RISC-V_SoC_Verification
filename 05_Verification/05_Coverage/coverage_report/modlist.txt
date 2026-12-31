@@ -1,0 +1,18 @@
+Design Module List
+
+Total Module Definition Coverage Summary 
+SCORE  ASSERT 
+ 76.00  76.00 
+
+
+Total modules in report: 6
+-------------------------------------------------------------------------------
+Warning: This is only the limited module list for assertion coverage because the design file can not be found in loading base coverage database.
+SCORE  ASSERT NAME                     
+  0.00   0.00 uvm_pkg                  
+ 63.64  63.64 axi_protocol_assertions  
+100.00 100.00 apb_protocol_assertions  
+100.00 100.00 reset_assertions         
+100.00 100.00 soc_assertions           
+100.00 100.00 vcs_paramclassrepository 
+

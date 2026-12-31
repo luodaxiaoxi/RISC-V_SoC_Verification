@@ -1,0 +1,126 @@
+Assertions
+
+
+Assertions by Category
+           ASSERT PROPERTIES SEQUENCES
+Total          79          0         0
+Category 0     79          0         0
+
+-------------------------------------------------------------------------------
+
+Assertions by Severity
+           ASSERT PROPERTIES SEQUENCES
+Total          79          0         0
+Severity 0     79          0         0
+
+-------------------------------------------------------------------------------
+
+Summary for Assertions
+                 NUMBER PERCENT
+Total Number         79  100.00
+Uncovered            33   41.77
+Success              46   58.23
+Failure               0    0.00
+Incomplete            2    2.53
+Without Attempts      2    2.53
+
+-------------------------------------------------------------------------------
+
+Detail Report for Assertions
+
+Assertions Uncovered:
+                       ASSERTIONS                       CATEGORY SEVERITY ATTEMPTS REAL SUCCESSES FAILURES INCOMPLETE
+tb_top.u_apb_sva_alt.a_access_one_cycle                        0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_addr_stable                             0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_ctrl_known                              0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_rdata_known                             0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_setup_to_access                         0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_wdata_known                             0        0   117261              0        0          0
+tb_top.u_apb_sva_alt.a_wdata_stable                            0        0   117261              0        0          0
+tb_top.u_axi_sva.a_ar_stable                                   0        0   117261              0        0          0
+tb_top.u_axi_sva.a_b_stable                                    0        0   117261              0        0          0
+tb_top.u_axi_sva.a_r_stable                                    0        0   117261              0        0          0
+tb_top.u_axi_sva.a_w_stable                                    0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_ar_known                                0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_ar_stable                               0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_aw_known                                0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_aw_stable                               0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_b_known                                 0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_b_stable                                0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_r_known                                 0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_r_stable                                0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_w_known                                 0        0   117261              0        0          0
+tb_top.u_axi_sva_alt.a_w_stable                                0        0   117261              0        0          0
+tb_top.u_ip_axi_sva.a_ar_stable                                0        0   117261              0        0          0
+tb_top.u_ip_axi_sva.a_aw_stable                                0        0   117261              0        0          0
+tb_top.u_ip_axi_sva.a_b_stable                                 0        0   117261              0        0          0
+tb_top.u_ip_axi_sva.a_r_stable                                 0        0   117261              0        0          0
+tb_top.u_ip_axi_sva.a_w_stable                                 0        0   117261              0        0          0
+tb_top.u_ip_rom_axi_sva.a_ar_stable                            0        0   117261              0        0          0
+tb_top.u_ip_rom_axi_sva.a_aw_stable                            0        0   117261              0        0          0
+tb_top.u_ip_rom_axi_sva.a_b_stable                             0        0   117261              0        0          0
+tb_top.u_ip_rom_axi_sva.a_r_stable                             0        0   117261              0        0          0
+tb_top.u_ip_rom_axi_sva.a_w_stable                             0        0   117261              0        0          0
+uvm_pkg.\uvm_reg_map::do_read .unnamed$$_0.unnamed$$_1         0        0        0              0        0          0
+uvm_pkg.\uvm_reg_map::do_write .unnamed$$_0.unnamed$$_1        0        0        0              0        0          0
+
+Assertions Success:
+                                  ASSERTIONS                                   CATEGORY SEVERITY ATTEMPTS REAL SUCCESSES FAILURES INCOMPLETE
+tb_top.u_apb_sva.a_access_one_cycle                                                   0        0   117261            382        0          0
+tb_top.u_apb_sva.a_addr_stable                                                        0        0   117261            382        0          0
+tb_top.u_apb_sva.a_ctrl_known                                                         0        0   117261            765        0          0
+tb_top.u_apb_sva.a_rdata_known                                                        0        0   117261            213        0          0
+tb_top.u_apb_sva.a_setup_to_access                                                    0        0   117261            382        0          0
+tb_top.u_apb_sva.a_wdata_known                                                        0        0   117261            169        0          0
+tb_top.u_apb_sva.a_wdata_stable                                                       0        0   117261            169        0          0
+tb_top.u_axi_sva.a_ar_known                                                           0        0   117261            950        0          0
+tb_top.u_axi_sva.a_aw_known                                                           0        0   117261            234        0          0
+tb_top.u_axi_sva.a_aw_stable                                                          0        0   117261             11        0          0
+tb_top.u_axi_sva.a_b_known                                                            0        0   117261            223        0          0
+tb_top.u_axi_sva.a_ctrl_known                                                         0        0   117261         116022        0          0
+tb_top.u_axi_sva.a_r_known                                                            0        0   117261           1981        0          0
+tb_top.u_axi_sva.a_w_known                                                            0        0   117261            223        0          0
+tb_top.u_axi_sva_alt.a_ctrl_known                                                     0        0   117261         117261        0          0
+tb_top.u_ip_apb_sva.a_access_one_cycle                                                0        0   117261            164        0          0
+tb_top.u_ip_apb_sva.a_addr_stable                                                     0        0   117261            164        0          0
+tb_top.u_ip_apb_sva.a_ctrl_known                                                      0        0   117261            328        0          0
+tb_top.u_ip_apb_sva.a_rdata_known                                                     0        0   117261            104        0          0
+tb_top.u_ip_apb_sva.a_setup_to_access                                                 0        0   117261            164        0          0
+tb_top.u_ip_apb_sva.a_wdata_known                                                     0        0   117261             60        0          0
+tb_top.u_ip_apb_sva.a_wdata_stable                                                    0        0   117261             60        0          0
+tb_top.u_ip_axi_sva.a_ar_known                                                        0        0   117261             11        0          0
+tb_top.u_ip_axi_sva.a_aw_known                                                        0        0   117261             13        0          0
+tb_top.u_ip_axi_sva.a_b_known                                                         0        0   117261             13        0          0
+tb_top.u_ip_axi_sva.a_ctrl_known                                                      0        0   117261            998        0          0
+tb_top.u_ip_axi_sva.a_r_known                                                         0        0   117261             12        0          0
+tb_top.u_ip_axi_sva.a_w_known                                                         0        0   117261             14        0          0
+tb_top.u_ip_bridge_apb_sva.a_access_one_cycle                                         0        0   117261              4        0          0
+tb_top.u_ip_bridge_apb_sva.a_addr_stable                                              0        0   117261              4        0          0
+tb_top.u_ip_bridge_apb_sva.a_ctrl_known                                               0        0   117261              8        0          0
+tb_top.u_ip_bridge_apb_sva.a_rdata_known                                              0        0   117261              2        0          0
+tb_top.u_ip_bridge_apb_sva.a_setup_to_access                                          0        0   117261              4        0          0
+tb_top.u_ip_bridge_apb_sva.a_wdata_known                                              0        0   117261              2        0          0
+tb_top.u_ip_bridge_apb_sva.a_wdata_stable                                             0        0   117261              2        0          0
+tb_top.u_ip_rom_axi_sva.a_ar_known                                                    0        0   117261              2        0          0
+tb_top.u_ip_rom_axi_sva.a_aw_known                                                    0        0   117261              1        0          0
+tb_top.u_ip_rom_axi_sva.a_b_known                                                     0        0   117261              1        0          0
+tb_top.u_ip_rom_axi_sva.a_ctrl_known                                                  0        0   117261            998        0          0
+tb_top.u_ip_rom_axi_sva.a_r_known                                                     0        0   117261              2        0          0
+tb_top.u_ip_rom_axi_sva.a_w_known                                                     0        0   117261              1        0          0
+tb_top.u_rst_sva.a_rst_release_known                                                  0        0   117261             11        0          0
+tb_top.u_rst_sva.a_rst_timer_idle                                                     0        0   117261           1224        0          4
+tb_top.u_rst_sva.a_rst_xintc_idle                                                     0        0   117261           1224        0          4
+tb_top.u_soc_sva.a_xintc_map                                                          0        0   117261         116022        0          0
+vcs_paramclassrepository.\uvm_component_name_check_visitor::visit .unnamed$$_0        0        0     1038           1038        0          0
+
+Assertions Incomplete:
+            ASSERTIONS            CATEGORY SEVERITY ATTEMPTS REAL SUCCESSES FAILURES INCOMPLETE
+tb_top.u_rst_sva.a_rst_timer_idle        0        0   117261           1224        0          4
+tb_top.u_rst_sva.a_rst_xintc_idle        0        0   117261           1224        0          4
+
+Assertions Without Attempts:
+                       ASSERTIONS                       CATEGORY SEVERITY ATTEMPTS REAL SUCCESSES FAILURES INCOMPLETE
+uvm_pkg.\uvm_reg_map::do_read .unnamed$$_0.unnamed$$_1         0        0        0              0        0          0
+uvm_pkg.\uvm_reg_map::do_write .unnamed$$_0.unnamed$$_1        0        0        0              0        0          0
+
+

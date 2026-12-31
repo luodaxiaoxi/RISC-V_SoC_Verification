@@ -1,0 +1,166 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_protocol_selftest +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_protocol_selftest_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_protocol_selftest_seed1_20261231T060427Z_130362_3192/soc_protocol_selftest_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_protocol_selftest...
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/axi_cov.svh, 12
+soc_uvm_pkg, "soc_uvm_pkg::axi_cov::cg_axi"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::axi_cov::cg_axi'
+  
+  Covergroup Instance: tb_top.me.obj.cg_axi 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/apb_cov.svh, 13
+soc_uvm_pkg, "soc_uvm_pkg::apb_cov::cg_apb"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::apb_cov::cg_apb'
+  
+  Covergroup Instance: tb_top.me.obj.cg_apb 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/cross_coverage/cross_cov.svh, 9
+soc_uvm_pkg, "soc_uvm_pkg::cross_cov::cg_bus"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::cross_cov::cg_bus'
+  
+  Covergroup Instance: tb_top.me.obj.cg_bus 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 7
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_fw"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_fw'
+  
+  Covergroup Instance: tb_top.me.obj.cg_fw 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 29
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_irq"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_irq'
+  
+  Covergroup Instance: tb_top.me.obj.cg_irq 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 47
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_plic"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_plic'
+  
+  Covergroup Instance: tb_top.me.obj.cg_plic 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 71
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_reset"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_reset'
+  
+  Covergroup Instance: tb_top.me.obj.cg_reset 
+  Design hierarchy: soc_uvm_pkg
+
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(51) @ 50: uvm_test_top.env.sb [SB_RST] Reset ASSERT epoch=1: RAL/ref_model/completion cleared
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_monitor.svh(62) @ 50: uvm_test_top.env.rst_agt.mon [RST_MON] Reset ASSERT observed epoch=1 in_flight_axi=0 in_flight_apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(297) @ 1800: uvm_test_top [PROTOCOL_SELFTEST] legal AXI scenarios OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(316) @ 2400: uvm_test_top [PROTOCOL_SELFTEST] legal APB scenarios OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 2800: uvm_test_top [PROTOCOL_SELFTEST] wrong RID: AXI_MON_RID count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 3300: uvm_test_top [PROTOCOL_SELFTEST] wrong BID: AXI_MON_BID count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 3600: uvm_test_top [PROTOCOL_SELFTEST] unsolicited R: AXI_MON_RID count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 3600: uvm_test_top [PROTOCOL_SELFTEST] unsolicited B: AXI_MON_BID count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 3900: uvm_test_top [PROTOCOL_SELFTEST] early RLAST: AXI_MON_RLEN count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 4300: uvm_test_top [PROTOCOL_SELFTEST] missing/excess RLAST: AXI_MON_RLEN count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 4700: uvm_test_top [PROTOCOL_SELFTEST] early WLAST: AXI_MON_WLEN count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 5200: uvm_test_top [PROTOCOL_SELFTEST] missing/excess WLAST: AXI_MON_WLEN count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 5600: uvm_test_top [PROTOCOL_SELFTEST] WID mismatch: AXI_MON_WID count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(421) @ 6000: uvm_test_top [PROTOCOL_SELFTEST] AXI negative/response scenarios OK
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/axi_assertion/axi_protocol_assertions.sv", 58: tb_top.u_axi_sva_alt.a_ar_known: started at 605000ps failed at 605000ps
+	Offending '(!$isunknown({araddr, arlen, arsize, arburst, arid, arprot, arcache, arlock}))'
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/axi_assertion/axi_protocol_assertions.sv", 76: tb_top.u_axi_sva_alt.a_r_known: started at 635000ps failed at 635000ps
+	Offending '(!$isunknown({rid, rdata, rresp, rlast}))'
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 6600: uvm_test_top [PROTOCOL_SELFTEST] X/Z monitor: AXI_MON_XZ count=2 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 6600: uvm_test_top [PROTOCOL_SELFTEST] X/Z SVA: AXI_SVA count=2 OK
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/axi_assertion/axi_protocol_assertions.sv", 89: tb_top.u_axi_sva_alt.a_ar_stable: started at 665000ps failed at 675000ps
+	Offending '((((((((arvalid && $stable(araddr)) && $stable(arlen)) && $stable(arsize)) && $stable(arburst)) && $stable(arid)) && $stable(arprot)) && $stable(arcache)) && $stable(arlock))'
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 7100: uvm_test_top [PROTOCOL_SELFTEST] stall change SVA: AXI_SVA count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(470) @ 7100: uvm_test_top [PROTOCOL_SELFTEST] AXI SVA negative scenarios OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 7300: uvm_test_top [PROTOCOL_SELFTEST] APB missing SETUP: APB_MON_SETUP count=1 OK
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/apb_assertion/apb_protocol_assertions.sv", 31: tb_top.u_apb_sva_alt.a_access_one_cycle: started at 745000ps failed at 755000ps
+	Offending '(!(psel && penable))'
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 7700: uvm_test_top [PROTOCOL_SELFTEST] APB sustained ACCESS monitor: APB_MON_ACCESS count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 7700: uvm_test_top [PROTOCOL_SELFTEST] APB sustained ACCESS SVA: APB_SVA count=1 OK
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/apb_assertion/apb_protocol_assertions.sv", 41: tb_top.u_apb_sva_alt.a_wdata_stable: started at 775000ps failed at 785000ps
+	Offending '((!(psel && penable)) || $stable(pwdata))'
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 8000: uvm_test_top [PROTOCOL_SELFTEST] APB payload monitor: APB_MON_PAYLOAD count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 8000: uvm_test_top [PROTOCOL_SELFTEST] APB payload SVA: APB_SVA count=1 OK
+"/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/04_Assertion/apb_assertion/apb_protocol_assertions.sv", 27: tb_top.u_apb_sva_alt.a_setup_to_access: started at 805000ps failed at 815000ps
+	Offending '(psel && penable)'
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 8200: uvm_test_top [PROTOCOL_SELFTEST] APB aborted SETUP monitor: APB_MON_SETUP count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(240) @ 8200: uvm_test_top [PROTOCOL_SELFTEST] APB aborted SETUP SVA: APB_SVA count=1 OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(520) @ 8200: uvm_test_top [PROTOCOL_SELFTEST] APB negative scenarios OK
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_protocol_selftest.svh(536) @ 8400: uvm_test_top [PROTOCOL_SELFTEST] EV-04 protocol checker positive/negative matrix complete
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 8400: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_bridge_checker.svh(249) @ 8400: uvm_test_top.env.brg_chk [BRG_SUMMARY] matched=0 axi_seen=0 apb_seen=0 mismatches=0 reset_skipped=0 pending=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(273) @ 8400: uvm_test_top.env.sb [SB_SUMMARY] 
+  AXI: rd=0 wr=0 (rom_rd=0 sram_rd=0 sram_wr=0 apb=0 err=0)
+  APB: rd=0 wr=0 timer_ops=0 (timer_rd=0 timer_wr=0)
+  IRQ: timer0=0 xintc=0 plic_me=0 claim=0/0/0/0 complete=0/0/0/0
+  FW : done=0 pass=0  MEM: bytes_written=0 bytes_checked=0 mismatches=0
+  PEND: axi=0 apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(57) @ 8400: uvm_test_top [RAL] Timer RAL mirror: t1_load=0x00000000 t1_ctrl=0x00000000 t1_status=0x00000000
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(62) @ 8400: uvm_test_top [TEST_COMPLETE] test=soc_protocol_selftest time=8400 epoch=1 pending_axi=0 pending_apb=0
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_catcher.svh(705) @ 8400: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :   21
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :   21
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 8400: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   34
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[BRG_SUMMARY]     1
+[PROTOCOL_SELFTEST]    25
+[RAL]     1
+[RNTST]     1
+[RST_MON]     1
+[SB_RST]     1
+[SB_SUMMARY]     1
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[UVM/REPORT/CATCHER]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time                 8400
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 840000 ps
+CPU Time:      1.190 seconds;       Data structure size: 185.9Mb
+Thu Dec 31 14:04:30 2026

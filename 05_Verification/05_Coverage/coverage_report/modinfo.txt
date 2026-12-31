@@ -1,0 +1,781 @@
+===============================================================================
+Module : uvm_pkg
+===============================================================================
+SCORE  ASSERT 
+  0.00   0.00 
+
+Module self-instances :
+
+SCORE ASSERT NAME 
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : uvm_pkg
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       2     0         0.00    0                 0.00    
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            2     0         0.00    0                 0.00    
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name                                            Attempts Real Successes Failures Incomplete 
+\uvm_reg_map::do_read .unnamed$$_0.unnamed$$_1  0        0              0        0          
+\uvm_reg_map::do_write .unnamed$$_0.unnamed$$_1 0        0              0        0          
+
+
+===============================================================================
+Module : axi_protocol_assertions
+===============================================================================
+SCORE  ASSERT 
+ 63.64  63.64 
+
+Module self-instances :
+
+SCORE  ASSERT NAME                    
+  9.09   9.09 tb_top.u_axi_sva_alt    
+ 54.55  54.55 tb_top.u_ip_axi_sva     
+ 54.55  54.55 tb_top.u_ip_rom_axi_sva 
+ 63.64  63.64 tb_top.u_axi_sva        
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : axi_protocol_assertions
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       11    11        100.00  7                 63.64   
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            11    11        100.00  7                 63.64   
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name         Attempts Real Successes Failures Incomplete 
+a_ar_known   469044   963            0        0          
+a_ar_stable  469044   0              0        0          
+a_aw_known   469044   248            0        0          
+a_aw_stable  469044   11             0        0          
+a_b_known    469044   237            0        0          
+a_b_stable   469044   0              0        0          
+a_ctrl_known 469044   235279         0        0          
+a_r_known    469044   1995           0        0          
+a_r_stable   469044   0              0        0          
+a_w_known    469044   238            0        0          
+a_w_stable   469044   0              0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_axi_sva_alt
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+  9.09   9.09 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+  9.09   9.09 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+ 63.64  63.64 axi_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_axi_sva_alt
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       11    11        100.00  1                 9.09    
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            11    11        100.00  1                 9.09    
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name         Attempts Real Successes Failures Incomplete 
+a_ar_known   117261   0              0        0          
+a_ar_stable  117261   0              0        0          
+a_aw_known   117261   0              0        0          
+a_aw_stable  117261   0              0        0          
+a_b_known    117261   0              0        0          
+a_b_stable   117261   0              0        0          
+a_ctrl_known 117261   117261         0        0          
+a_r_known    117261   0              0        0          
+a_r_stable   117261   0              0        0          
+a_w_known    117261   0              0        0          
+a_w_stable   117261   0              0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_ip_axi_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+ 54.55  54.55 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+ 54.55  54.55 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+ 63.64  63.64 axi_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_ip_axi_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       11    11        100.00  6                 54.55   
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            11    11        100.00  6                 54.55   
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name         Attempts Real Successes Failures Incomplete 
+a_ar_known   117261   11             0        0          
+a_ar_stable  117261   0              0        0          
+a_aw_known   117261   13             0        0          
+a_aw_stable  117261   0              0        0          
+a_b_known    117261   13             0        0          
+a_b_stable   117261   0              0        0          
+a_ctrl_known 117261   998            0        0          
+a_r_known    117261   12             0        0          
+a_r_stable   117261   0              0        0          
+a_w_known    117261   14             0        0          
+a_w_stable   117261   0              0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_ip_rom_axi_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+ 54.55  54.55 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+ 54.55  54.55 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+ 63.64  63.64 axi_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_ip_rom_axi_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       11    11        100.00  6                 54.55   
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            11    11        100.00  6                 54.55   
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name         Attempts Real Successes Failures Incomplete 
+a_ar_known   117261   2              0        0          
+a_ar_stable  117261   0              0        0          
+a_aw_known   117261   1              0        0          
+a_aw_stable  117261   0              0        0          
+a_b_known    117261   1              0        0          
+a_b_stable   117261   0              0        0          
+a_ctrl_known 117261   998            0        0          
+a_r_known    117261   2              0        0          
+a_r_stable   117261   0              0        0          
+a_w_known    117261   1              0        0          
+a_w_stable   117261   0              0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_axi_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+ 63.64  63.64 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+ 63.64  63.64 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+ 63.64  63.64 axi_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_axi_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       11    11        100.00  7                 63.64   
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            11    11        100.00  7                 63.64   
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name         Attempts Real Successes Failures Incomplete 
+a_ar_known   117261   950            0        0          
+a_ar_stable  117261   0              0        0          
+a_aw_known   117261   234            0        0          
+a_aw_stable  117261   11             0        0          
+a_b_known    117261   223            0        0          
+a_b_stable   117261   0              0        0          
+a_ctrl_known 117261   116022         0        0          
+a_r_known    117261   1981           0        0          
+a_r_stable   117261   0              0        0          
+a_w_known    117261   223            0        0          
+a_w_stable   117261   0              0        0          
+
+
+===============================================================================
+Module : apb_protocol_assertions
+===============================================================================
+SCORE  ASSERT 
+100.00 100.00 
+
+Module self-instances :
+
+SCORE  ASSERT NAME                       
+  0.00   0.00 tb_top.u_apb_sva_alt       
+100.00 100.00 tb_top.u_apb_sva           
+100.00 100.00 tb_top.u_ip_apb_sva        
+100.00 100.00 tb_top.u_ip_bridge_apb_sva 
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : apb_protocol_assertions
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       7     7         100.00  7                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            7     7         100.00  7                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name               Attempts Real Successes Failures Incomplete 
+a_access_one_cycle 469044   550            0        0          
+a_addr_stable      469044   550            0        0          
+a_ctrl_known       469044   1101           0        0          
+a_rdata_known      469044   319            0        0          
+a_setup_to_access  469044   550            0        0          
+a_wdata_known      469044   231            0        0          
+a_wdata_stable     469044   231            0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_apb_sva_alt
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+  0.00   0.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+  0.00   0.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+100.00 100.00 apb_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_apb_sva_alt
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       7     7         100.00  0                 0.00    
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            7     7         100.00  0                 0.00    
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name               Attempts Real Successes Failures Incomplete 
+a_access_one_cycle 117261   0              0        0          
+a_addr_stable      117261   0              0        0          
+a_ctrl_known       117261   0              0        0          
+a_rdata_known      117261   0              0        0          
+a_setup_to_access  117261   0              0        0          
+a_wdata_known      117261   0              0        0          
+a_wdata_stable     117261   0              0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_apb_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+100.00 100.00 apb_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_apb_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       7     7         100.00  7                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            7     7         100.00  7                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name               Attempts Real Successes Failures Incomplete 
+a_access_one_cycle 117261   382            0        0          
+a_addr_stable      117261   382            0        0          
+a_ctrl_known       117261   765            0        0          
+a_rdata_known      117261   213            0        0          
+a_setup_to_access  117261   382            0        0          
+a_wdata_known      117261   169            0        0          
+a_wdata_stable     117261   169            0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_ip_apb_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+100.00 100.00 apb_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_ip_apb_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       7     7         100.00  7                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            7     7         100.00  7                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name               Attempts Real Successes Failures Incomplete 
+a_access_one_cycle 117261   164            0        0          
+a_addr_stable      117261   164            0        0          
+a_ctrl_known       117261   328            0        0          
+a_rdata_known      117261   104            0        0          
+a_setup_to_access  117261   164            0        0          
+a_wdata_known      117261   60             0        0          
+a_wdata_stable     117261   60             0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_ip_bridge_apb_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME                    
+100.00 100.00 apb_protocol_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Instance : tb_top.u_ip_bridge_apb_sva
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       7     7         100.00  7                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            7     7         100.00  7                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name               Attempts Real Successes Failures Incomplete 
+a_access_one_cycle 117261   4              0        0          
+a_addr_stable      117261   4              0        0          
+a_ctrl_known       117261   8              0        0          
+a_rdata_known      117261   2              0        0          
+a_setup_to_access  117261   4              0        0          
+a_wdata_known      117261   2              0        0          
+a_wdata_stable     117261   2              0        0          
+
+
+===============================================================================
+Module : reset_assertions
+===============================================================================
+SCORE  ASSERT 
+100.00 100.00 
+
+Module self-instances :
+
+SCORE  ASSERT NAME             
+100.00 100.00 tb_top.u_rst_sva 
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : reset_assertions
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       3     3         100.00  3                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            3     3         100.00  3                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name                Attempts Real Successes Failures Incomplete 
+a_rst_release_known 117261   11             0        0          
+a_rst_timer_idle    117261   1224           0        4          
+a_rst_xintc_idle    117261   1224           0        4          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_rst_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME             
+100.00 100.00 reset_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Since this is the module's only instance, the coverage report is the same as for the module.
+===============================================================================
+Module : soc_assertions
+===============================================================================
+SCORE  ASSERT 
+100.00 100.00 
+
+Module self-instances :
+
+SCORE  ASSERT NAME             
+100.00 100.00 tb_top.u_soc_sva 
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : soc_assertions
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       1     1         100.00  1                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            1     1         100.00  1                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name        Attempts Real Successes Failures Incomplete 
+a_xintc_map 117261   116022         0        0          
+
+
+-------------------------------------------------------------------------------
+===============================================================================
+Module Instance : tb_top.u_soc_sva
+===============================================================================
+
+Instance :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Instance's subtree :
+
+SCORE  ASSERT 
+100.00 100.00 
+
+
+Module : 
+
+SCORE  ASSERT NAME           
+100.00 100.00 soc_assertions 
+
+
+Parent : 
+
+none
+----------------
+
+
+Subtrees :
+
+
+no children
+----------------
+
+
+-------------------------------------------------------------------------------
+Since this is the module's only instance, the coverage report is the same as for the module.
+===============================================================================
+Module : vcs_paramclassrepository
+===============================================================================
+SCORE  ASSERT 
+100.00 100.00 
+
+Module self-instances :
+
+SCORE ASSERT NAME 
+
+
+
+-------------------------------------------------------------------------------
+Assert Coverage for Module : vcs_paramclassrepository
+                 Total Attempted Percent Succeeded/Matched Percent 
+Assertions       1     1         100.00  1                 100.00  
+Cover properties 0     0                 0                         
+Cover sequences  0     0                 0                         
+Total            1     1         100.00  1                 100.00  
+
+
+
+-------------------------------------------------------------------------------
+
+Assertion Details
+
+Name                                                  Attempts Real Successes Failures Incomplete 
+\uvm_component_name_check_visitor::visit .unnamed$$_0 1038     1038           0        0          
+
+

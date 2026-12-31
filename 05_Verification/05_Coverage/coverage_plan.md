@@ -60,25 +60,30 @@
 | Protocol assertions | 0 failures in regression | Achieved |
 | Code coverage | Optional — enable with `COV=1`; target set after first full run | Not required for Phase 1 |
 
-## 4. Current Results
+## 4. Current Results (2026-12-31 COV=1 EV-11 baseline)
 
-- Latest functional/code coverage report: regenerate with `COV=1` after EV-06..09
-  (new tests/scenarios: ERR region, timer channels 2..4 + all registers/global,
-  PLIC sources 18..21 threshold/enable/pending/claim/complete, memory model,
-  bridge correlation). The checked-in `coverage_report/` may predate these tests;
-  do not cite the old 63.64% (8-test baseline) as current closure evidence.
-- Current functional covergroups include protocol `axi_cov`/`apb_cov`/`cross_cov`
-  and scenario `cg_fw`/`cg_irq`/`cg_plic`. Environment/checker selftests and
-  IP benches are separate evidence and not merged as SoC functional coverage.
+- **14 eligible runs merged** (`coverage_merge_manifest.json`): 4 IP benches, soc_smoke,
+  6 soc_directed (bus/memory/interrupt/plic_sources/reset/error), 3 nightly_random seeds.
+  7 env_selftest/framework runs excluded by `coverage_eligible=false`; every merged run has
+  matching build_id/firmware_id/cov and isolated per-run testdata snapshot.
+- Functional GROUP score **94.05%**: `cg_axi` 70.88, `cg_fw` 87.50, `cg_plic` 100,
+  `cg_apb` 100, `cg_reset` 100, `cg_irq` 100, `cg_bus` 100.
+- Assertion score **59.21%**; DUT assertions 58: 44 active, 14 vacuous (AXI stable-under-stall),
+  0 failed, 0 without attempts; alt selftest-only 18 tracked separately. See `assertion_activation.md`.
+- Traceability: `requirements_traceability.md`; open holes/closure actions:
+  `08_Analysis_and_Signoff/05_Coverage_Closure/coverage_closure_summary.md`.
+- Historical 8-test single-seed baseline 63.64% at commit `935d449` remains only as historical
+  reference (see old test reports); it is not current acceptance evidence.
+- Coverage merge is invoked by `./06_Tools_and_Scripts/coverage/gen_coverage_report.sh`; it builds
+  the merged VDB from per-run snapshots, records run IDs/excluded reasons, extracts groups/asserts,
+  and requires compatible PASS eligible runs.
 
 ### Remaining closure areas
 
-| Uncovered / refinement area | Reason | Closure action |
-|---|---|---|
-| AXI `cp_burst = fixed/wrap` | CPU cache-line fills / firmware use INCR subset | Active AXI IP bench or targeted master sequences; kernel-level behavior documented |
-| `cp_len` large (16-255) | minimal firmware short bursts | Long burst test or active master sequences |
-| Code coverage holes | COV=1 report needs refresh after new tests | Run COV=1 regression + urg and record run IDs |
-| SVA activation evidence | counts not yet recorded per assertion | EV-11 |
+Detailed per-bin/assertion tracking is maintained in
+`08_Analysis_and_Signoff/05_Coverage_Closure/coverage_closure_summary.md` and
+`requirements_traceability.md` (FIXED/long bursts, W-before-AW/gap, some stall/strobe crosses,
+EXOKAY/DECERR waiver W-103, 14 vacuous AXI stable SVA, external IP-001/IP-002).
 
 ## 5. Coverage Collection Flow
 

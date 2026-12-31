@@ -1,8 +1,10 @@
-> **历史报告说明（2026-12-31）**：本报告记录 Issue #2 第二批之前 8 测试 bring-up 基线
-> （旧 WB magic 完成检测 / 旧覆盖率 63.64%）。EV-06..09 完成后当前流程已改为 PS3 mailbox
-> 完成协议、字节内存模型、Timer oracle/精确 RAL、PLIC 配置感知检查与 bridge checker，
-> 最新回归基线为 soc 10/10、env_selftest 7/7、ip_bench 4/4（见根目录 README 与
-> `05_Verification/00_Verification_Plan/Verification_Environment_Spec.md`）。
+> **历史报告说明（2026-12-31）**：本报告记录 Issue #2 review commit `935d449` / Issue #1 修复前
+> 的 8-test single-seed bring-up 基线（scope=8 runner tests incl. 3 placeholders）
+> （旧 WB magic 完成检测 / 旧覆盖率 63.64%）。EV-06..EV-14 完成后当前流程已改为 PS3 mailbox
+> 完成协议、字节内存模型、Timer oracle/精确 RAL、PLIC 配置感知检查、bridge checker 与
+> 需求驱动 coverage/SVA evidence；当前基线为 tooling_selftest 1/1、env_selftest 7/7、
+> ip_directed 4/4、soc_smoke 1/1、soc_directed 6/6、nightly_random 3/3，GROUP 94.05%、
+> ASSERT 59.21%（详见根目录 README 与 `08_Analysis_and_Signoff/09_Final_Verification_Report/`）。
 
 # Smoke Test Report — soc_smoke_test
 

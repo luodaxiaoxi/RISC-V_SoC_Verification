@@ -138,6 +138,8 @@ class soc_bridge_bench_test extends soc_base_test;
     super.connect_phase(phase);
     ip_axi_agt.mon.ap.connect(axi_fifo.analysis_export);
     ip_apb_agt.mon.ap.connect(apb_fifo.analysis_export);
+    ip_axi_agt.mon.ap.connect(env.cov.axi_imp);
+    ip_apb_agt.mon.ap.connect(env.cov.apb_imp);
     ip_apb_agt.mon.ap.connect(ip_predictor.bus_in);
     ip_predictor.map = ip_regmodel.default_map;
     ip_predictor.adapter = ip_adapter;

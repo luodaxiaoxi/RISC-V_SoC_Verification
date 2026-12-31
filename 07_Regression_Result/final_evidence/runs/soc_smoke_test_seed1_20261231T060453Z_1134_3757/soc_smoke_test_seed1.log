@@ -1,0 +1,140 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_smoke_test +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_smoke_test_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SCENARIO=0 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_smoke_test_seed1_20261231T060453Z_1134_3757/soc_smoke_test_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_smoke_test...
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/axi_cov.svh, 12
+soc_uvm_pkg, "soc_uvm_pkg::axi_cov::cg_axi"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::axi_cov::cg_axi'
+  
+  Covergroup Instance: tb_top.me.obj.cg_axi 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/protocol_coverage/apb_cov.svh, 13
+soc_uvm_pkg, "soc_uvm_pkg::apb_cov::cg_apb"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::apb_cov::cg_apb'
+  
+  Covergroup Instance: tb_top.me.obj.cg_apb 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/cross_coverage/cross_cov.svh, 9
+soc_uvm_pkg, "soc_uvm_pkg::cross_cov::cg_bus"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::cross_cov::cg_bus'
+  
+  Covergroup Instance: tb_top.me.obj.cg_bus 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 7
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_fw"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_fw'
+  
+  Covergroup Instance: tb_top.me.obj.cg_fw 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 29
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_irq"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_irq'
+  
+  Covergroup Instance: tb_top.me.obj.cg_irq 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 47
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_plic"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_plic'
+  
+  Covergroup Instance: tb_top.me.obj.cg_plic 
+  Design hierarchy: soc_uvm_pkg
+
+
+Note-[FCICIO] Instance coverage is ON
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/functional_coverage/soc_func_cov.svh, 71
+soc_uvm_pkg, "soc_uvm_pkg::soc_func_cov::cg_reset"
+  Instance coverage is set (option.per_instance = 1) for covergroup 
+  'soc_uvm_pkg::soc_func_cov::cg_reset'
+  
+  Covergroup Instance: tb_top.me.obj.cg_reset 
+  Design hierarchy: soc_uvm_pkg
+
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(98) @ 0: uvm_test_top [TEST] Starting virtual sequence soc_smoke_vseq
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_driver.svh(29) @ 0: uvm_test_top.env.rst_agt.drv [RST_DRV] Asserting reset: RESET kind=RESET_REQ hold_cycles=20 post_cycles=0 epoch=0 complete=0 canceled=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(51) @ 50: uvm_test_top.env.sb [SB_RST] Reset ASSERT epoch=1: RAL/ref_model/completion cleared
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_monitor.svh(62) @ 50: uvm_test_top.env.rst_agt.mon [RST_MON] Reset ASSERT observed epoch=1 in_flight_axi=0 in_flight_apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_driver.svh(37) @ 2000: uvm_test_top.env.rst_agt.drv [RST_DRV] Reset released
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(55) @ 2050: uvm_test_top.env.sb [SB_RST] Reset RELEASE epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/reset_agent/reset_monitor.svh(73) @ 2050: uvm_test_top.env.rst_agt.mon [RST_MON] Reset RELEASE observed epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 535350: uvm_test_top.env.sb [SB_IRQ] timer_irq[0]  rising edge src=18 epoch=1 pending=0x0 en=0x1 prio=0x0001f th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 537650: uvm_test_top.env.sb [SB_IRQ] PLIC me_int  rising edge epoch=1 pend=0x1 en=0x1 act=0x0 prio=0x0001f th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 537650: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int  rising edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(192) @ 554850: uvm_test_top.env.sb [SB_IRQ] PLIC claim source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(210) @ 554850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC claim source=18 id=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(184) @ 555050: uvm_test_top.env.sb [SB_IRQ] PLIC me_int falling edge epoch=1 pend=0x0 en=0x1 act=0x1 prio=0x0001f th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(191) @ 555050: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC me_int falling edge epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(169) @ 556050: uvm_test_top.env.sb [SB_IRQ] timer_irq[0] falling edge src=18 epoch=1 pending=0x0 en=0x1 prio=0x0001f th=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(198) @ 558850: uvm_test_top.env.sb [SB_IRQ] PLIC complete source=18 idx=0 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/irq_agent/irq_monitor.svh(225) @ 558850: uvm_test_top.env.irq_agt.mon [IRQ_MON] PLIC complete source=18 epoch=1
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh(113) @ 995150: uvm_test_top.env.status_mon [STATUS_MON] Completion accepted: test_id=1 epoch=1 status=PASS
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/02_Sequence/soc_virtual_sequence/soc_base_vseq.svh(47) @ 995250: uvm_test_top.env.vsqr@@vseq [VSEQ] Firmware finished: PASS (test_id=1 epoch=1 cycles=9933)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(87) @ 997050: uvm_test_top [TEST] Bounded drain complete in 8 cycles (quiet=8)
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 997050: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_bridge_checker.svh(249) @ 997050: uvm_test_top.env.brg_chk [BRG_SUMMARY] matched=19 axi_seen=19 apb_seen=19 mismatches=0 reset_skipped=0 pending=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/scoreboard/soc_scoreboard.svh(273) @ 997050: uvm_test_top.env.sb [SB_SUMMARY] 
+  AXI: rd=81 wr=11 (rom_rd=63 sram_rd=4 sram_wr=2 apb=23 err=0)
+  APB: rd=11 wr=8 timer_ops=19 (timer_rd=11 timer_wr=8)
+  IRQ: timer0=1 xintc=1 plic_me=1 claim=1/0/0/0 complete=1/0/0/0
+  FW : done=1 pass=1  MEM: bytes_written=12 bytes_checked=2564 mismatches=0
+  PEND: axi=0 apb=0
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(57) @ 997050: uvm_test_top [RAL] Timer RAL mirror: t1_load=0x0000012d t1_ctrl=0x00000000 t1_status=0x00000000
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/env/soc_base_test.svh(62) @ 997050: uvm_test_top [TEST_COMPLETE] test=soc_smoke_test time=997050 epoch=1 pending_axi=0 pending_apb=0
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 997050: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :   26
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[BRG_SUMMARY]     1
+[IRQ_MON]     4
+[RAL]     1
+[RNTST]     1
+[RST_DRV]     2
+[RST_MON]     2
+[SB_IRQ]     6
+[SB_RST]     2
+[SB_SUMMARY]     1
+[STATUS_MON]     1
+[TEST]     2
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[VSEQ]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time               997050
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 99705000 ps
+CPU Time:      3.590 seconds;       Data structure size: 185.9Mb
+Thu Dec 31 14:04:58 2026

@@ -26,6 +26,15 @@ class axi_item extends uvm_sequence_item;
   time           start_time;
   time           end_time;
   int unsigned   aw_to_w_delay_cycles; // active driver decoupling delay (IP bench)
+  // Observation metadata for coverage/checkers (EV-11)
+  int unsigned   outstanding_rd;       // pending reads before AR accept
+  int unsigned   outstanding_wr;       // pending writes before AW accept
+  bit            cross_id_order;       // response completed out of request order
+  bit            w_before_aw;          // W beat observed before AW accept
+  int unsigned   aw_w_gap_cycles;      // AW accept to first W beat (cycles)
+  int unsigned   stall_cycles;         // VALID&&!READY stalled cycles for txn
+  int unsigned   accept_order;         // monitor accept sequence number
+  longint unsigned aw_accept_cycle;    // monitor internal AW accept cycle
   int unsigned   epoch;       // TB reset epoch label (no interface epoch bit)
   bit            complete;    // transaction completed normally
   bit            canceled;    // transaction canceled by reset/abort
@@ -35,6 +44,14 @@ class axi_item extends uvm_sequence_item;
     start_time = 0;
     end_time   = 0;
     aw_to_w_delay_cycles = 0;
+    outstanding_rd = 0;
+    outstanding_wr = 0;
+    cross_id_order = 1'b0;
+    w_before_aw = 1'b0;
+    aw_w_gap_cycles = 0;
+    stall_cycles = 0;
+    accept_order = 0;
+    aw_accept_cycle = 0;
     epoch    = 0;
     complete = 1'b0;
     canceled = 1'b0;
@@ -67,6 +84,14 @@ class axi_item extends uvm_sequence_item;
     start_time = rhs_.start_time;
     end_time   = rhs_.end_time;
     aw_to_w_delay_cycles = rhs_.aw_to_w_delay_cycles;
+    outstanding_rd = rhs_.outstanding_rd;
+    outstanding_wr = rhs_.outstanding_wr;
+    cross_id_order = rhs_.cross_id_order;
+    w_before_aw = rhs_.w_before_aw;
+    aw_w_gap_cycles = rhs_.aw_w_gap_cycles;
+    stall_cycles = rhs_.stall_cycles;
+    accept_order = rhs_.accept_order;
+    aw_accept_cycle = rhs_.aw_accept_cycle;
     epoch      = rhs_.epoch;
     complete   = rhs_.complete;
     canceled   = rhs_.canceled;
@@ -83,6 +108,14 @@ class axi_item extends uvm_sequence_item;
           (resp == rhs_.resp) && (start_time == rhs_.start_time) &&
           (end_time == rhs_.end_time) &&
           (aw_to_w_delay_cycles == rhs_.aw_to_w_delay_cycles) &&
+          (outstanding_rd == rhs_.outstanding_rd) &&
+          (outstanding_wr == rhs_.outstanding_wr) &&
+          (cross_id_order == rhs_.cross_id_order) &&
+          (w_before_aw == rhs_.w_before_aw) &&
+          (aw_w_gap_cycles == rhs_.aw_w_gap_cycles) &&
+          (stall_cycles == rhs_.stall_cycles) &&
+          (accept_order == rhs_.accept_order) &&
+          (aw_accept_cycle == rhs_.aw_accept_cycle) &&
           (epoch == rhs_.epoch) &&
           (complete == rhs_.complete) && (canceled == rhs_.canceled);
     if (data.size() != rhs_.data.size()) eq = 1'b0;
@@ -100,9 +133,13 @@ class axi_item extends uvm_sequence_item;
 
   function string convert2string();
     string s;
-    s = $sformatf("%s addr=0x%010h id=%0d len=%0d size=%0d burst=%0d resp=%0d beats=%0d epoch=%0d complete=%0b canceled=%0b",
+    s = $sformatf({"%s addr=0x%010h id=%0d len=%0d size=%0d burst=%0d resp=%0d ",
+                   "beats=%0d outstanding=%0d/%0d cross_order=%0b w_before_aw=%0b ",
+                   "aw_w_gap=%0d stall=%0d epoch=%0d complete=%0b canceled=%0b"},
                   (dir == AXI_READ) ? "AXI_RD" : "AXI_WR",
-                  addr, id, len, size, burst, resp, data.size(), epoch,
+                  addr, id, len, size, burst, resp, data.size(),
+                  outstanding_rd, outstanding_wr, cross_id_order,
+                  w_before_aw, aw_w_gap_cycles, stall_cycles, epoch,
                   complete, canceled);
     return s;
   endfunction

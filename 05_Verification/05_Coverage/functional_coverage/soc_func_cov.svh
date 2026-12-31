@@ -67,10 +67,33 @@ class soc_func_cov extends uvm_object;
     cx_src_event: cross cp_src, cp_event;
   endgroup
 
+  // EV-11 reset lifecycle coverage: assert/release, epoch, in-flight traffic
+  covergroup cg_reset with function sample(reset_kind_e kind, int unsigned epoch,
+                                           bit axi_pending, bit apb_pending);
+    option.per_instance = 1;
+    cp_kind: coverpoint kind {
+      bins assert_ev  = {RESET_ASSERT};
+      bins release_ev = {RESET_RELEASE};
+    }
+    cp_epoch: coverpoint epoch {
+      bins first = {1};
+      bins multi = {[2:$]};
+    }
+    cp_axi_pending: coverpoint axi_pending iff (kind == RESET_ASSERT) {
+      bins idle     = {0};
+      bins in_flight = {1};
+    }
+    cp_apb_pending: coverpoint apb_pending iff (kind == RESET_ASSERT) {
+      bins idle     = {0};
+      bins in_flight = {1};
+    }
+  endgroup
+
   function new(string name = "soc_func_cov");
     super.new(name);
-    cg_fw   = new();
-    cg_irq  = new();
-    cg_plic = new();
+    cg_fw    = new();
+    cg_irq   = new();
+    cg_plic  = new();
+    cg_reset = new();
   endfunction
 endclass

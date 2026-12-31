@@ -109,6 +109,7 @@ class soc_rom_axi_bench_test extends soc_base_test;
   function void connect_phase(uvm_phase phase);
     super.connect_phase(phase);
     ip_rom_agt.mon.ap.connect(axi_fifo.analysis_export);
+    ip_rom_agt.mon.ap.connect(env.cov.axi_imp);
   endfunction
 
   task run_phase(uvm_phase phase);

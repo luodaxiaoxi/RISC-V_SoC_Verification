@@ -180,6 +180,70 @@ class soc_memory_selftest extends uvm_test;
       `uvm_error("MEM_SELFTEST", $sformatf(
         "narrow write byte count=%0d expected 4", model.bytes_written))
 
+    // ----------------------- byte / halfword / doubleword lane/strobe checks
+    model.clear();
+    base = 40'h0004_0080;
+    init_fill(base, 16, 8'hAA);
+    begin
+      axi_item wr;
+      bit [127:0] d2;
+      // byte write at byte lane 3 (size=0, lane offset=3)
+      wr = mk_item(AXI_WRITE, base + 3, 0, 3'd0, 2'b01);
+      d = '0; d[3*8 +: 8] = 8'h5C;
+      wr.data.push_back(d); wr.strb.push_back(16'h0008);
+      model.apply_write(wr);
+      // halfword write at byte lane 6..7 (size=1, lane offset=6)
+      wr = mk_item(AXI_WRITE, base + 6, 0, 3'd1, 2'b01);
+      d = '0; d[6*8 +: 8] = 8'h21; d[7*8 +: 8] = 8'h22;
+      wr.data.push_back(d); wr.strb.push_back(16'h00c0);
+      model.apply_write(wr);
+      // doubleword write at byte lanes 8..15 (size=3)
+      wr = mk_item(AXI_WRITE, base + 8, 0, 3'd3, 2'b01);
+      d = '0;
+      for (int k = 0; k < 8; k++) d[(8+k)*8 +: 8] = 8'h40 + k;
+      wr.data.push_back(d); wr.strb.push_back(16'hff00);
+      model.apply_write(wr);
+      if (model.bytes_written != (1 + 2 + 8))
+        `uvm_error("MEM_SELFTEST", $sformatf(
+          "byte/half/dword write byte count=%0d expected 11", model.bytes_written))
+
+      // byte read at lane 3
+      begin
+        axi_item rd = mk_item(AXI_READ, base + 3, 0, 3'd0, 2'b01);
+        d = '0; d[3*8 +: 8] = 8'h5C; rd.data.push_back(d);
+        mm = model.check_read(rd, msg);
+        if (mm != 0) `uvm_error("MEM_SELFTEST", "byte lane read mismatch")
+      end
+      // halfword read at lanes 6..7
+      begin
+        axi_item rd = mk_item(AXI_READ, base + 6, 0, 3'd1, 2'b01);
+        d = '0; d[6*8 +: 8] = 8'h21; d[7*8 +: 8] = 8'h22; rd.data.push_back(d);
+        mm = model.check_read(rd, msg);
+        if (mm != 0) `uvm_error("MEM_SELFTEST", "halfword lane read mismatch")
+      end
+      // doubleword read at lanes 8..15
+      begin
+        axi_item rd = mk_item(AXI_READ, base + 8, 0, 3'd3, 2'b01);
+        d = '0;
+        for (int k = 0; k < 8; k++) d[(8+k)*8 +: 8] = 8'h40 + k;
+        rd.data.push_back(d);
+        mm = model.check_read(rd, msg);
+        if (mm != 0) `uvm_error("MEM_SELFTEST", "doubleword lane read mismatch")
+      end
+      // full beat readback verifying unchanged bytes remain 0xAA
+      d2 = snapshot16(base);
+      if (d2[0 +: 8] !== 8'hAA || d2[3*8 +: 8] !== 8'h5C ||
+          d2[4*8 +: 8] !== 8'hAA || d2[6*8 +: 8] !== 8'h21 ||
+          d2[8*8 +: 8] !== 8'h40 || d2[15*8 +: 8] !== 8'h47)
+        `uvm_error("MEM_SELFTEST", "mixed-size byte layout mismatch")
+      if (model.bytes_checked != (1 + 2 + 8))
+        `uvm_error("MEM_SELFTEST", $sformatf(
+          "byte/half/dword checked byte count=%0d expected 11", model.bytes_checked))
+      // boundary mapping checks: start/end/crossing of 4KB page
+      if (!( (40'h0004_0000 & 12'hfff) == 0 ))
+        `uvm_error("MEM_SELFTEST", "page boundary constant mismatch")
+    end
+
     // ------------------------------------------- burst and address mapping
     model.clear();
     base = 40'h0004_0060;

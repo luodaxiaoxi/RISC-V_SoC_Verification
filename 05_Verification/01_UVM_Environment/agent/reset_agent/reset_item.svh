@@ -18,6 +18,8 @@ class reset_item extends uvm_sequence_item;
   time              end_time;
   bit               complete;
   bit               canceled;
+  int unsigned      pending_axi;   // in-flight snapshot at assert (coverage)
+  int unsigned      pending_apb;
 
   constraint c_default {
     hold_cycles inside {[8:64]};
@@ -34,6 +36,8 @@ class reset_item extends uvm_sequence_item;
     end_time    = 0;
     complete    = 1'b0;
     canceled    = 1'b0;
+    pending_axi = 0;
+    pending_apb = 0;
   endfunction
 
   virtual function void do_copy(uvm_object rhs);
@@ -49,6 +53,8 @@ class reset_item extends uvm_sequence_item;
     end_time    = rhs_.end_time;
     complete    = rhs_.complete;
     canceled    = rhs_.canceled;
+    pending_axi = rhs_.pending_axi;
+    pending_apb = rhs_.pending_apb;
   endfunction
 
   virtual function bit do_compare(uvm_object rhs, uvm_comparer comparer);
@@ -63,7 +69,9 @@ class reset_item extends uvm_sequence_item;
           (start_time == rhs_.start_time) &&
           (end_time == rhs_.end_time) &&
           (complete == rhs_.complete) &&
-          (canceled == rhs_.canceled);
+          (canceled == rhs_.canceled) &&
+          (pending_axi == rhs_.pending_axi) &&
+          (pending_apb == rhs_.pending_apb);
     return eq;
   endfunction
 

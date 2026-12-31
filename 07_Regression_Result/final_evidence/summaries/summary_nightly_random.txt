@@ -1,0 +1,10 @@
+========================================================================
+Regression Summary  suite=nightly_random  date=2026-12-31 14:05:54
+========================================================================
+TEST                         SEED   RESULT
+----------------------------------------------------
+soc_stress_test              1      PASS
+soc_stress_test              2      PASS
+soc_stress_test              3      PASS
+----------------------------------------------------
+TOTAL=3  PASS=3  FAIL=0  SKIP=0  NOT_IMPLEMENTED=0

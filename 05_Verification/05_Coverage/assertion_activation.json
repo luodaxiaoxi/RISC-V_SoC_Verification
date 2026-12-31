@@ -1,0 +1,922 @@
+{
+  "alt_selftest_assertions": [
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_access_one_cycle",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_addr_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_ctrl_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_rdata_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_setup_to_access",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_wdata_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva_alt.a_wdata_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_ar_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_aw_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_aw_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_b_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_ctrl_known",
+      "real_successes": 117261,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_r_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_w_known",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva_alt.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    }
+  ],
+  "dut_assertions": [
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_access_one_cycle",
+      "real_successes": 382,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_addr_stable",
+      "real_successes": 382,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_ctrl_known",
+      "real_successes": 765,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_rdata_known",
+      "real_successes": 213,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_setup_to_access",
+      "real_successes": 382,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_wdata_known",
+      "real_successes": 169,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_apb_sva.a_wdata_stable",
+      "real_successes": 169,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_ar_known",
+      "real_successes": 950,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_aw_known",
+      "real_successes": 234,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_aw_stable",
+      "real_successes": 11,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_b_known",
+      "real_successes": 223,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_ctrl_known",
+      "real_successes": 116022,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_r_known",
+      "real_successes": 1981,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_w_known",
+      "real_successes": 223,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_access_one_cycle",
+      "real_successes": 164,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_addr_stable",
+      "real_successes": 164,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_ctrl_known",
+      "real_successes": 328,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_rdata_known",
+      "real_successes": 104,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_setup_to_access",
+      "real_successes": 164,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_wdata_known",
+      "real_successes": 60,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_apb_sva.a_wdata_stable",
+      "real_successes": 60,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_ar_known",
+      "real_successes": 11,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_aw_known",
+      "real_successes": 13,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_aw_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_b_known",
+      "real_successes": 13,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_ctrl_known",
+      "real_successes": 998,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_r_known",
+      "real_successes": 12,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_w_known",
+      "real_successes": 14,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_access_one_cycle",
+      "real_successes": 4,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_addr_stable",
+      "real_successes": 4,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_ctrl_known",
+      "real_successes": 8,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_rdata_known",
+      "real_successes": 2,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_setup_to_access",
+      "real_successes": 4,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_wdata_known",
+      "real_successes": 2,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_bridge_apb_sva.a_wdata_stable",
+      "real_successes": 2,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_ar_known",
+      "real_successes": 2,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_aw_known",
+      "real_successes": 1,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_aw_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_b_known",
+      "real_successes": 1,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_ctrl_known",
+      "real_successes": 998,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_r_known",
+      "real_successes": 2,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_w_known",
+      "real_successes": 1,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_rst_sva.a_rst_release_known",
+      "real_successes": 11,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 4,
+      "name": "tb_top.u_rst_sva.a_rst_timer_idle",
+      "real_successes": 1224,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 4,
+      "name": "tb_top.u_rst_sva.a_rst_xintc_idle",
+      "real_successes": 1224,
+      "section": "Assertions Success:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_soc_sva.a_xintc_map",
+      "real_successes": 116022,
+      "section": "Assertions Success:",
+      "severity": 0
+    }
+  ],
+  "failed": [],
+  "generated_at": "2026-12-31T06:05:55Z",
+  "report_dir": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report",
+  "schema_version": 1,
+  "source": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report/asserts.txt",
+  "summary": {
+    "all_total": 79,
+    "alt_selftest_total": 18,
+    "dut_active": 44,
+    "dut_failed": 0,
+    "dut_total": 58,
+    "dut_vacuous_or_uncovered": 14,
+    "dut_without_attempts": 0
+  },
+  "vacuous_or_uncovered": [
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_aw_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_ar_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_aw_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_b_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_r_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    },
+    {
+      "attempts": 117261,
+      "category": 0,
+      "failures": 0,
+      "incomplete": 0,
+      "name": "tb_top.u_ip_rom_axi_sva.a_w_stable",
+      "real_successes": 0,
+      "section": "Assertions Uncovered:",
+      "severity": 0
+    }
+  ]
+}

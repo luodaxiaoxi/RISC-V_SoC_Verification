@@ -13,7 +13,7 @@
 ```
             激励 (stimulus)                检查 (checking)
       ┌─────────────────────┐       ┌──────────────────────────┐
-      │ 软件：C 固件/驱动     │       │ 固件自检 (PASS/FAIL 魔数)  │
+      │ 软件：C 固件/驱动     │       │ 固件自检 + mailbox 完成协议  │
       │ 硬件：UVM sequence    │       │ UVM monitor + scoreboard   │
       │ 总线模型/VIP/干扰注入 │       │ SVA 断言                   │
       └──────────┬──────────┘       │ 参考模型 / ISS 对比         │
@@ -157,9 +157,9 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
 ### 3.2 一次 `soc_smoke_test` 的完整生命周期
 
 1. **t=0（build/connect）**
-   - `tb_top` 实例化 `soc_top`、5 个 interface、4 个 SVA 模块；
-   - `tb_top` 的 initial 块把 `inst.pat` 加载进 ROM 模型、`data.pat` 加载进 SRAM 模型；
-   - `uvm_config_db::set` 注册 5 个 virtual interface；`run_test()` 启动 UVM。
+   - `tb_top` 实例化 `soc_top`、`clk_rst_if/axi_if/apb_if/irq_if/ip_ctrl_if`（另有 alt selftest 接口；`status_if` 仅为历史定义未使用）和 4 类 SVA 模块；
+   - `tb_top` 的 initial 块把 `inst.pat` 加载进 ROM 模型、`data.pat` 加载进 SRAM 模型，并后门配置 PS3 mailbox `cfg_word/cfg_seed`；
+   - `uvm_config_db::set` 注册各 virtual interface；`run_test()` 启动 UVM。
 2. **build_phase**（自顶向下）
    - `soc_smoke_test` 创建 `cfg`（取 vif，设置 expectation 标志），创建 `soc_env`；
    - `soc_env` 创建 4 个 agent、scoreboard、coverage collector、ref_model、RAL、predictor、vsqr；
@@ -173,7 +173,8 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
    - C910 从 ROM 0x0 开始执行 `crt0.s`，跳到 `main()`（`sw/test_min.c`）：
      1) 从 mailbox cfg 读取 test_id/epoch/scenario/seed（`tb_top` 后门配置）；
      2) 按 scenario 执行（0 完整：SRAM 回环 + timer 轮询 + timer 中断；1 存储器；2 timer 轮询；
-        3 timer IRQ；4 ERR 区 load 期望 SLVERR + 异常恢复；5 主动 FAIL；6 PLIC 18..21 全源测试）；
+        3 timer IRQ；4 ERR 区 load 期望 SLVERR + 异常恢复；5 主动 FAIL；6 PLIC 18..21 全源测试；
+        7 基于 SW_SEED 的真实随机字节/半字/字/双字 SRAM 与 4 通道 Timer 配置/轮询/清除/延迟）；
      3) 正常返回时 crt0 `__exit` 向 PS3 mailbox `0x1001_6000+0x00` 写 32-bit PASS 完成字并 park；
         失败走 `__fail` 写 FAIL 完成字并 park（旧 WB magic 不再作为完成依据）；
    - 同时 monitor 一直在采样：
@@ -191,14 +192,14 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
    - base_test 打印 `[RAL]` mirror（验证 passive RAL predictor 生效）。
 7. **结束**：UVM 报告 `UVM_ERROR : 0`。
 
-> **注意（当前实现局限）**：上面“采样 C910 WB 数据碰巧等于 magic 来结束仿真”是
-> bring-up 阶段的简化完成协议，不是规范化 SoC 验证的完成协议。普通数据碰巧等于旧
-> magic、重复/错误 test 的完成、cache/fence 可见性或停车路径都可能产生误判或漏判。
-> 目标方案见 `Verification_Requirements.md` 中 REQ-COMP-001..004（专用
-> mailbox/tohost 完成事件 + test_id/epoch/status，Issue #2 EV-06）。
+> **完成协议现状（EV-06 已实现）**：不再采样 C910 WB 数据魔数。固件退出/失败时向 APB PS3
+> mailbox `0x1001_6000+0x00` 写入 `{magic, test_id, epoch, status, version}`；
+> `soc_status_monitor` 校验格式/test_id/epoch/重复/冲突，旧 WB magic 普通数据不会结束仿真。
+> 相关要求见 `Verification_Requirements.md` REQ-COMP-001..004。
 >
-> 同样，单 master 不能推出总线全局 in-order；AXI 检查必须按 ID 匹配并允许合法的跨 ID
-> 反序返回（REQ-AXI-007）。
+> **AXI 顺序**：单 master 不能推出总线全局 in-order；AXI monitor 按 RID/BID 管理队列，
+> 同 ID 保序、跨 ID 允许合法反序返回；同一 ID 复用时旧响应仍靠无请求响应检查和独立数据
+> oracle 约束，存在可观测性限制（REQ-AXI-007 / EV-05）。
 
 ### 3.3 各组件在本项目中的实现（文件对照）
 
@@ -206,20 +207,33 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
 |---|---|---|
 | item | `agent/axi_agent/axi_item.svh`、`agent/apb_agent/apb_item.svh`、`agent/irq_agent/irq_item.svh`、`agent/reset_agent/reset_item.svh` | 分别表示 AXI/APB/IRQ 事件/复位请求 |
 | monitor | `axi_monitor.svh`、`apb_monitor.svh`、`irq_monitor.svh` | 采样 `mon_cb` clocking block，组装成 item 发 analysis_port |
-| driver | `agent/reset_agent/reset_driver.svh` | 唯一 active driver：驱动复位；总线 agent 为 passive（CPU 固件是总线 master） |
+| driver | `agent/reset_agent/reset_driver.svh`；IP bench `axi_driver.svh`/`apb_driver.svh` | SoC 中仅 reset driver 为 active，总线由 CPU 固件驱动；active AXI/APB driver 只在独立 IP benches 中且要求 `allow_active=1` |
 | agent | `*_agent.svh` | 打包 monitor/driver/sequencer |
 | sequencer | `virtual_sequencer/soc_virtual_sequencer.svh`、`reset_agent` 内 `uvm_sequencer#(reset_item)` | 虚序列通过 vsqr 访问 reset sequencer 和 cfg/state |
 | sequence | `02_Sequence/...` | 复位/等待固件/中断等待/模板序列 |
-| scoreboard | `scoreboard/soc_scoreboard.svh` | AXI 区域/响应检查、APB 地址/回读、IRQ 计数、expectation 检查 |
-| reference model | `reference_model/soc_ref_model.svh` + `dpi/soc_dpi_model.c` | timer load/ctrl 影子 + DPI-C 区域译码/PLIC ID 映射 |
-| RAL | `env/ral/timer_reg_block.svh` + `apb_reg_adapter.svh` | 4 通道 timer 寄存器模型；passive predictor 更新 mirror |
-| coverage | `05_Coverage/**` | AXI/APB/交叉/功能 covergroup + collector |
+| scoreboard / checker | `scoreboard/soc_scoreboard.svh`、`soc_bridge_checker.svh`、`agent/status_agent/status_monitor.svh` | AXI 区域/响应策略、APB 地址/回读、内存模型 `SB_MEM`、IRQ/PLIC 计数、AXI↔APB 关联、mailbox 完成协议、expectation 检查 |
+| reference model | `reference_model/soc_ref_model.svh`、`soc_memory_model.svh`、`soc_timer_oracle.svh`、`dpi/soc_dpi_model.c` | 字节存储器模型（valid byte mask/WSTRB/lane/burst/pat）、周期级 Timer oracle、DPI-C 区域译码/PLIC ID 映射；不是 CPU ISS |
+| RAL | `env/ral/timer_reg_block.svh` + `apb_reg_adapter.svh` | 精确 4 通道 Timer RAL（RO/RW/reset/volatile），passive predictor 更新 mirror；仅表示寄存器观测副本，不替代独立功能检查 |
+| coverage | `05_Coverage/**` | AXI/APB/交叉/功能/PLIC/reset covergroup + collector；`merge_coverage.py` 只合并兼容且 PASS 的 DUT runs；`assertion_activation.md` 记录 SVA attempts/real successes |
 | assertions | `04_Assertion/**` | AXI/APB/reset/SoC SVA 模块（tb_top 实例化） |
 | env | `env/soc_env.svh`、`env/soc_env_cfg.svh` | 组装所有组件；cfg 控制检查开关 |
-| test | `03_Testcase/**`、`env/soc_base_test.svh` | 8 个测试类（5 个功能 + 3 个占位） |
+| test | `03_Testcase/**`、`env/soc_base_test.svh` | 7 个 directed（smoke/bus/memory/interrupt/plic_sources/reset/error）+ 1 真实随机 nightly（stress）+ 7 个 env_selftest + 4 个 ip_bench + 2 个 NOT_IMPLEMENTED 占位（DMA/power） |
 | tb top | `tb/tb_top.sv` | DUT、接口、探针、固件加载、SVA 实例化、config_db、run_test |
 
-### 3.4 本项目的“C + UVM”双激励思想
+### 3.4 RAL prediction、reference model、scoreboard、ISS 的区别
+
+| 概念 | 在本项目中的角色 | 不能替代什么 |
+|---|---|---|
+| RAL + predictor | 跟踪 APB 观测到的 Timer 寄存器访问，维护 mirror；`get_mirrored_value()` 只是观测副本 | 不能证明计数器行为、clear 副作用、中断或数据通路正确；打印 mirror 不是独立检查 |
+| reference model / oracle | 由规范/设计契约独立推导 expected（`soc_memory_model`、`soc_timer_oracle`、Timer shadow、DPI-C 地址/PLIC helper） | DPI-C 地址/PLIC helper 只是查表函数，不是 CPU ISS；oracle 需要与 DUT 激励/采样对齐 |
+| scoreboard / monitor checker | 将 monitor 事务与 expected 比较、检查协议/完成/pending/关联关系并报 UVM_ERROR | 活动计数/`UVM_ERROR=0` 单独不能证明功能覆盖或数据正确 |
+| ISS / 指令级 golden | 逐条比对 retire/寄存器/内存的完整 CPU 模型（本项目未集成） | 本项目只做最小 SoC 集成验证，不宣称完成 CPU ISA 验证或签核 |
+
+**UVM RAL API 时序**：`write()/read()/mirror()` 是 task，只能放在 `run_phase`/sequence 中；
+`report_phase`/`check_phase` 是 function，只能调用 `get_mirrored_value()` 等零时间操作，
+且主动 `mirror(UVM_CHECK)` 需要有效前门访问路径（如独立 IP bench 的 active APB master）。
+
+### 3.5 本项目的“C + UVM”双激励思想
 
 - **C 固件**（`sw/test_min.c`）是 SoC 场景的主激励：它真正让 CPU 去读写 ROM/SRAM/APB、
   配置 timer/PLIC、进入中断处理。优点是贴近真实软件行为，能端到端验证集成。
@@ -272,11 +286,16 @@ python3 06_Tools_and_Scripts/regression/regress.py --suite smoke --seeds 1,2,3
 python3 06_Tools_and_Scripts/python/parse_logs.py 07_Regression_Result/soc_regression/
 ```
 
-当前实测结果（Issue #2 第三批 EV-06..09 完成后，单 seed）：`soc` 10/10、`env_selftest` 7/7、
-`ip_bench` 4/4 PASS，UVM_ERROR=0。DMA/power/stress 仍为占位用例，不能当作对应功能或随机压力
-已充分验证的证据；覆盖模型已加入 memory/PLIC/bridge 等新场景，最新覆盖率需用 `COV=1` 重跑生成。
-要求契约、已完成项与 PLIC 观测限制见 `05_Verification/00_Verification_Plan/Verification_Requirements.md`
-与 `Verification_Environment_Spec.md`。
+当前实测结果（Issue #2 第四批 EV-11..14 基线）：`tooling_selftest` 1/1（27 fixtures）、
+`env_selftest` 7/7、`ip_directed` 4/4、`soc_smoke` 1/1、`soc_directed` 6/6、
+`nightly_random` 3/3 PASS；DMA/power 在 manifest 中为 NOT_IMPLEMENTED（不当作 PASS 证据）。
+`COV=1` 合并 14 eligible runs：GROUP 94.05%、ASSERT 59.21%，SVA DUT 58 条中 44 active、
+14 vacuous（AXI stall 激活待补齐）、0 failed；详见 `coverage_merge_manifest.json`、
+`assertion_activation.md`、`requirements_traceability.md`。
+分层回归命令：`--suite tooling_selftest/env_selftest/ip_directed/soc_smoke/soc_directed/nightly_random`；
+CI：`./06_Tools_and_Scripts/ci/run_ci.sh [tooling|smoke|directed|nightly|all]`。要求契约、已完成项与 PLIC 观测限制见
+`05_Verification/00_Verification_Plan/Verification_Requirements.md` 与 `Verification_Environment_Spec.md`。
+这里“已实现/已编译/已执行/已覆盖/已签核”是不同证据等级，不能互相替代。
 
 ---
 
@@ -302,62 +321,91 @@ python3 06_Tools_and_Scripts/python/parse_logs.py 07_Regression_Result/soc_regre
 
 ---
 
-## 6. 动手练习（推荐按顺序做，每题都能在现有环境里快速验证）
+## 6. 动手练习（推荐按顺序做）
+
+> 状态说明：本项目的练习示例需区分 **已实现**（代码存在）、**已编译**（VCS 编译通过）、
+> **已执行**（回归实际运行）、**已覆盖**（coverage bin 命中）、**已签核**（有审查证据/waiver）。
+> 下面每个练习均给出前置条件、代码入口、正常预期、错误注入预期与观察信号。
+> 当前所有自带练习基线均已编译并执行；新增/修改练习需自行重新编译和回归。
 
 ### 练习 1：加一个测试 / 改 expectation
-- 复制 `soc_smoke_test` 为 `soc_smoke2_test`，在 `configure_cfg()` 里加
-  `cfg.expect_apb_activity=1; cfg.expect_timer_ops=1;`，在 `soc_uvm_pkg.sv` 里 include，
-  用 `run_test.sh soc_smoke2_test` 跑通。
+- **前置条件**：已跑通 `compile.sh` 与 `run_test.sh soc_smoke_test 1`；熟悉 `soc_base_test`。
+- **代码入口**：`05_Verification/03_Testcase/**`、`common/soc_uvm_pkg.sv`、`test_manifest.json`。
+- **任务**：复制 `soc_smoke_test` 为 `soc_smoke2_test`，在 `configure_cfg()` 里加
+  `cfg.expect_apb_activity=1; cfg.expect_timer_ops=1;`，include 到 package 并加入 manifest/suite。
+- **正常预期**：`run_test.sh soc_smoke2_test 1` PASS，日志 `[SB_SUMMARY]` 显示 APB/timer ops 非零。
+- **错误注入预期**：把 `expect_timer_ops=1` 但场景改为不访问 Timer（scenario1），scoreboard 报
+  `[SB_CHK] Expected timer register accesses...` 并 FAIL。
+- **观察信号**：`05_Verification/work/logs/soc_smoke2_test_seed1.log`、`result.json` 的 `checks`/`status`。
 
 ### 练习 2：加一个 SVA
-- 在 `soc_assertions.sv` 增加：`timer_irq[3:1]` 在复位释放后前 1000 周期内不应出现（最小固件只用 timer1）。
-- 观察 assertion 是否误报（思考：如果固件以后用到 timer2 呢？如何用 `disable iff` / 局部断言？）。
+- **前置条件**：理解 `tb_top` SVA 实例化和 `soc_assertions.sv` 的固定映射断言。
+- **代码入口**：`05_Verification/04_Assertion/soc_assertion/soc_assertions.sv`、`tb/tb_top.sv`。
+- **任务**：增加一个带明确前提的断言（例如只在某信号被驱动且 `rst_n` 有效时检查），并给它配套
+  `cover property` 或 VCS `-cm assert` 验证。
+- **正常预期**：合法流量下 0 failure；`urg` 的 `asserts.txt` 中 `ATTEMPTS/REAL SUCCESSES` 非零。
+- **错误注入预期**：在 `soc_protocol_selftest` 或临时 force 下违反前提，预期对应 report ID 报错；
+  零 failure 但 `REAL SUCCESSES=0` 不能算激活证据。
+- **观察信号**：`assertion_activation.md`、`coverage_report/asserts.txt`、失败时的 UVM/SVA 日志。
 
 ### 练习 3：加一个 coverpoint
-- 在 `axi_cov.svh` 的 `cg_axi` 增加 `cp_addr_high`（地址高 4 位），或在 `apb_cov.svh`
-  给 timer 寄存器加 cross。重新编译→回归→看覆盖率变化。
+- **前置条件**：会运行 `COV=1 ./compile.sh force` 并用 `merge_coverage.py` 合并。
+- **代码入口**：`05_Verification/05_Coverage/protocol_coverage/axi_cov.svh` 或 `apb_cov.svh`。
+- **任务**：增加一个有明确需求来源的 coverpoint/bin（避免无意义的不可达 bin），并在激励中覆盖它。
+- **正常预期**：重新编译/回归/合并后该 bin 被命中，`groups.txt` 中对应 coverpoint 比例上升。
+- **错误注入预期**：移除对应激励后该 bin 变 Uncovered，`coverage_closure_summary.md` 记录原因/后续用例。
+- **观察信号**：`05_Verification/05_Coverage/coverage_report/groups.txt`、`grpinfo.txt`、`coverage_merge_manifest.json`。
 
-### 练习 4：写一个负向用例（很有价值）
-- 修改固件（可以新建 `sw/test_err.c`）读/写 `0x2000_0000`（ERR 区域），
-  期望 AXI 返回错误响应；在 UVM 里加 `ax_err` 期待或 scoreboard 开关。
-  这会覆盖 `axi_cov` 里目前 0% 的 `err`/`resp.err` bins。
+### 练习 4：写一个负向用例（已实现，可扩展）
+- **前置条件**：已了解 AXI `axi_err128` 返回 SLVERR（2'b10）的 expected-response policy。
+- **代码入口**：`sw/test_min.c` scenario 4、`03_Testcase/bus_test/soc_error_response_test.svh`、
+  `scoreboard/soc_scoreboard.svh` 的 `allow_err_region/expect_err_slverr`。
+- **正常预期**：ERR 区 load 触发 SLVERR，C910 异步 load bus-error 异常被处理，固件 PASS；
+  `[SB_SUMMARY]` 中 `err=1` 且无 `SB_AXI` 错误。
+- **错误注入预期**：临时让 scoreboard 期望 OKAY，或让 `axi_err128` 返回 OKAY，应报
+  `[SB_AXI]/[SB_CHK]` FAIL；这正用于验证“负向功能用例自身 PASS”。
+- **观察信号**：`soc_error_response_test_seed1.log`、AXI 事务 `err` 计数、固件完成字 `status=PASS`。
 
 ### 练习 5：C 固件 + UVM 联动
-- 在固件里让 timer2 也产生中断（PLIC source 19），在 `irq_monitor` 观察 timer_irq[1]，
-  在 `soc_interrupt_test` 里检查 `timer_irq_cnt[1] > 0`。
+- **前置条件**：理解 mailbox cfg/scenario/seed 与 firmware interrupt handler 的约束。
+- **代码入口**：`sw/test_min.c` scenario 0/6/7、`soc_plic_sources_test.svh`、`irq_monitor.svh`。
+- **任务**：在 scenario 中让指定 timer 通道/掩码/PLIC source 产生中断，并在 test 中检查。
+- **正常预期**：`irq_monitor` 输出 source/edge/epoch 与 PLIC claim/complete；scoreboard 的
+  `plic_claim_cnt/plic_complete_cnt` 非零；`cg_irq/cg_plic` 命中。
+- **错误注入预期**：PLIC 未 enable 或 threshold 太高时不应出现 `plic_me_int`；若误报会触发
+  `[IRQ_MON_PLIC_CFG]`/scoreboard expectation 失败。
+- **观察信号**：`SB_IRQ/IRQ_MON` 日志、`cg_plic` 覆盖、`result.json`。
 
-### 练习 6：RAL 进阶
-- 目前 RAL 只有 passive predictor：APB monitor 被动观测到的访问更新 mirror，
-  `report_phase` 里只能用零时间函数 `get_mirrored_value()` 打印镜像。
-- 注意：`mirror()` / `write()` / `read()` 都是 **task**，只能放在 `run_phase` 或
-  sequence 中调用，不能在 function 类型的 `report_phase` 中调用；并且只有存在有效
-  前门访问路径（例如独立 IP bench 中的 active APB master）时才应做主动 RAL 测试。
-- 正确的前门检查写法示意（在 sequence / run_phase 中）：
-  ```systemverilog
-  uvm_status_e status;
-  env.regmodel.t1_load.mirror(status, UVM_CHECK, UVM_FRONTDOOR);
-  ```
-  当前 SoC 环境没有额外 active APB master 驱动 DUT 总线，因此只做：
-  ```systemverilog
-  // report_phase (function): zero-time only
-  `uvm_info("RAL", $sformatf("t1_load mirror=0x%08h",
-            env.regmodel.t1_load.get_mirrored_value()), UVM_LOW)
-  ```
-- 打印 mirror 不等于完成独立检查；mirror 只是 predictor 的观测/期望副本，
-  Timer 计数、clear 副作用和中断行为仍需独立 reference model + scoreboard 检查。
-  再进阶：如果以后有 active APB master，实现 `uvm_reg_frontdoor` 做真正前门读写。
+### 练习 6：RAL 进阶（task/function 与独立检查）
+- **前置条件**：已理解 `timer_reg_block` 为被动 predictor 模型；SoC 无第二个 APB master。
+- **代码入口**：`env/ral/timer_reg_block.svh`、`ip_bench/soc_timer_apb_bench_test.svh`。
+- **正常预期**：APB 观测流量更新 mirror；`report_phase` 只能零时间调用
+  `get_mirrored_value()` 打印；主动 `mirror(status, UVM_CHECK, UVM_FRONTDOOR)` 只能在 run/sequence
+  且存在有效前门访问路径（如独立 Timer IP bench）时调用。
+- **错误注入预期**：在 function 类型的 `report_phase` 中调用 task `mirror()` 会编译/运行时序错误；
+  修改 RAL reset/字段与 RTL 不一致会导致 bench readback/ mirror 检查失败。
+- **观察信号**：编译错误信息、`[RAL]` 日志、Timer bench 的 load/ctrl/current/status 检查。
 
-### 练习 7：接入一个 active bus agent（进阶）
-- 当前 AXI/APB 都是 passive（DUT 没有外部 master 端口）。思考并尝试：
-  - 若给 `soc_top` 增加“验证专用 mux”（`ifdef VERIF_ACTIVE_APB`），如何实现 APB driver/sequencer？
-  - 把它挂到 `soc_virtual_sequencer` 上，用 `apb_timer_cfg_seq` 真正通过 APB 驱动 timer。
+### 练习 7：独立 active IP bench（已实现）
+- **前置条件**：理解总线唯一驱动原则：SoC 中由 CPU/桥驱动，active driver 只允许独立 bench。
+- **代码入口**：`03_Testcase/ip_bench/*`、`tb/bridge_bench_harness.sv`、`axi_driver.svh`/`apb_driver.svh`、
+  `soc_bridge_checker.svh`。
+- **正常预期**：`regress.py --suite ip_directed` 4/4 PASS；SRAM bench 覆盖部分 WSTRB/narrow/边界，
+  bridge bench 显示 `BRG_SUMMARY matched=4 mismatches=0`。
+- **错误注入预期**：运行 `soc_bridge_selftest`/`soc_memory_selftest` 验证合成地址/数据/lane/WSTRB/
+  响应/计数故障被 `BRG_*`/`SB_MEM` 检出；不得靠关闭 checker 通过。
+- **观察信号**：`soc_sram_axi_bench_test_seed1.log`、`BRG_SUMMARY`、`soc_bridge_selftest` 日志。
 
 ### 练习 8：看波形定位问题
-- 用 `run_test.sh soc_reset_test 1 1` 生成 `wave.fsdb`，在 Verdi 里观察
-  `tb_top.dut.timer_irq`、`xx_intc_vld`、`plic_core0_me_int` 的时序关系，
-  验证 SVA `p_timer0_to_plic` 的窗口为什么是 100 周期。
-
----
+- **前置条件**：VCS `-debug_access -kdb` 已编译，安装 Verdi。
+- **代码入口**：`run_test.sh soc_reset_test 1 1`（dump=1）生成 `wave.fsdb`。
+- **观察信号**：`tb_top.dut.timer_irq`、`xx_intc_vld`、`plic_core0_me_int`、PLIC probe
+  `plic_src_pending/enable/active/prio/threshold/claim/complete`、`status_if` 已不再使用、
+  mailbox APB PS3 写事务；观察 `soc_reset_test` 中 epoch 1→2 时在途事务取消与重新完成。
+- **正常预期**：中复位后有 `SB_RST` epoch=2，最终 mailbox 完成字 test_id/epoch 匹配；
+  `BRG_SUMMARY` 无残留 pending。
+- **错误注入预期**：若移除/错接 PLIC 探针或把 reset driver 改回 posedge 驱动，会出现时序竞争、
+  `RST_MON`/`IRQ_MON` 或 scoreboard pending 失败，须按日志定位。
 
 ## 7. 本项目简化了什么 & 真实工业环境是什么样
 
@@ -372,12 +420,12 @@ python3 06_Tools_and_Scripts/python/parse_logs.py 07_Regression_Result/soc_regre
 | 回归 | Python 脚本、本地 VCS | Jenkins/GitLab CI + LSF/SGE 集群，多 seed、失败自动重跑、邮件/看板 |
 | 分析签核 | Lint/Formal/CDC/RDC/UPF 目录与文档就绪 | SpyGlass lint/CDC/RDC、JasperGold/VC Formal、UPF/VCS NLP、低功耗仿真、门级仿真、功耗分析 |
 | 加速 | 纯 RTL 仿真（100MHz 行为仿真） | Emulation（Palladium/Zebu）、FPGA 原型、Virtual Prototype |
-| 检查规模 | 8 个 test、~5000 cycles | 数百 test、百万~十亿 cycle、多子系统并行 |
+| 检查规模 | 7 个 directed + 7 个 selftest + 4 个 IP bench + nightly 3 seeds；smoke ~10k cycles | 数百 test、百万~十亿 cycle、多子系统并行 |
 
-**重要认知**：真实项目里这些是逐步搭起来的；你现在拥有的这套骨架（plan → env → sequences →
-tests → assertions → coverage → regression → signoff）在结构上已经是业界标准，
-只是每个组件规模被缩小到“能亲手看懂”。把这个骨架理解透，再迁移到公司/大项目，
-只需要把每个方格换成更完善的实现。
+**重要认知**：真实项目里这些是逐步搭起来的；本项目的 plan → env → sequences →
+tests → assertions → coverage → regression → signoff 骨架参考业界做法，但目录齐全或
+`UVM_ERROR=0` 不等于标准认证、完整 CPU ISA 验证或芯片签核；每个组件规模被缩小到“能亲手看懂”，
+需按实现/编译/执行/覆盖/签核证据分别判断。
 
 ---
 

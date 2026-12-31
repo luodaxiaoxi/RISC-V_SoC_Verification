@@ -4,12 +4,18 @@
 
 | Suite | Command | Tests |
 |---|---|---|
-| smoke | `regress.py --suite smoke` | `soc_smoke_test` |
-| module | `regress.py --suite module` | bus, memory, interrupt, plic_sources, reset, error_response, dma, power |
-| soc | `regress.py --suite soc` | 10 tests: smoke/bus/memory/interrupt/plic_sources/reset/error_response/dma/power/stress |
-| stress | `regress.py --suite stress --seeds 1,2,3` | `soc_stress_test` multi-seed (currently same smoke firmware) |
-| env_selftest | `regress.py --suite env_selftest` | env/protocol/completion/memory/timer-oracle/bridge selftests + fw_fail test |
-| ip_bench | `regress.py --suite ip_bench` | Timer APB, SRAM AXI, ROM AXI, bridge/subsystem benches |
+| tooling_selftest | `regress.py --suite tooling_selftest --no-compile` | 27 parser/result/manifest/build/lint fixtures (no VCS) |
+| env_selftest | `regress.py --suite env_selftest` | env/protocol/completion/memory/timer-oracle/bridge selftests + fw_fail |
+| ip_directed | `regress.py --suite ip_directed` | Timer APB, SRAM AXI, ROM AXI, bridge/subsystem active benches |
+| soc_smoke | `regress.py --suite soc_smoke` | `soc_smoke_test` |
+| soc_directed | `regress.py --suite soc_directed` | bus, memory, interrupt, plic_sources, reset, error_response |
+| nightly_random | `regress.py --suite nightly_random --seeds 1,2,3` | `soc_stress_test` scenario 7 real seeded random SRAM/Timer traffic |
+| aliases | `smoke/module/soc/stress/ip_bench/all` | compatibility aliases; `all` lists NOT_IMPLEMENTED separately |
+
+DMA/power are in manifest as `scope=out_of_scope`, `implemented=false`,
+`status=NOT_IMPLEMENTED` and are not run as PASS evidence by required layered suites.
+Firmware scenario7 random parameters are replayed from `SW_SEED`/result.json command. Required
+missing manifest cases fail the gate; `SKIP/NOT_IMPLEMENTED` are reported separately.
 
 Firmware used by directed tests: `sw/test_min.c` → `sw/build/inst.pat`, `data.pat`;
 runtime scenario/test_id/seed come from manifest parameters via tb plusargs and
@@ -36,9 +42,9 @@ the mailbox (not WB magic).
 | `soc_sram_axi_bench_test` | `03_Testcase/ip_bench/` | active AXI SRAM bench | single/burst R/W + memory model byte counts | PASS |
 | `soc_rom_axi_bench_test` | `03_Testcase/ip_bench/` | active AXI ROM bench | pattern read + write-ignored | PASS |
 | `soc_bridge_bench_test` | `03_Testcase/ip_bench/` | active AXI→AHB→APB→timer | bridge checker 4/4 matches + RAL mirror | PASS |
-| `soc_dma_test` | `03_Testcase/dma_test/` | placeholder | no DMA in minimal SoC; smoke flow | PASS (placeholder) |
-| `soc_power_test` | `03_Testcase/power_test/` | placeholder | no low-power RTL; smoke flow | PASS (placeholder) |
-| `soc_stress_test` | `03_Testcase/stress_test/` | placeholder extended timeout | smoke flow with 400k cycle budget | PASS (placeholder) |
+| `soc_dma_test` | `03_Testcase/dma_test/` | placeholder | no DMA in minimal SoC; manifest NOT_IMPLEMENTED | NOT_IMPLEMENTED (not PASS evidence) |
+| `soc_power_test` | `03_Testcase/power_test/` | placeholder | no low-power RTL; manifest NOT_IMPLEMENTED | NOT_IMPLEMENTED (not PASS evidence) |
+| `soc_stress_test` | `03_Testcase/stress_test/` | scenario 7 seeded random SRAM/Timer traffic | firmware PASS + AXI/APB/memory/bridge checks | PASS (nightly_random seeds 1..3) |
 
 ## 3. Feature-to-Test-to-Coverage Traceability
 
@@ -65,3 +71,12 @@ the mailbox (not WB magic).
 | T-04 | `soc_dma_test` (real) | When DMA RTL exists: memory-to-memory transfer with AXI scoreboard |
 | T-05 | `soc_power_test` (real) | When low-power RTL + UPF exist: WFI, clock gating, power domain tests |
 | T-06 | `soc_random_test` | Randomized firmware/sequence + ISS comparison via DPI-C |
+
+## 5. Current Coverage / Evidence (EV-11/EV-14)
+
+- COV=1 final baseline: 14 eligible runs merged (coverage_merge_manifest.json),
+  GROUP 94.05% (cg_apb/cg_plic/cg_reset/cg_irq/cg_bus 100%, cg_axi 70.88%, cg_fw 87.50%),
+  ASSERT 59.21% (DUT assertions 58: 44 active, 14 vacuous AXI stability, 0 failed, 0 no-attempt).
+- Requirement traceability: `05_Verification/05_Coverage/requirements_traceability.md`.
+- Open bins/assertions and closure actions: `08_Analysis_and_Signoff/05_Coverage_Closure/coverage_closure_summary.md`.
+- External RTL dependencies: `08_Analysis_and_Signoff/07_Bug_Closure/ip_cases.md` (IP-001/IP-002/IP-003).

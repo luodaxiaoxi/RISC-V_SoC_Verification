@@ -122,8 +122,22 @@ class apb_timer_bench_seq extends uvm_sequence #(apb_item);
     write_reg(ch_addr(0, TIMER1_CLEAR_OFF), 32'hffff_ffff);
     read_reg(ch_addr(0, TIMER1_CLEAR_OFF), d);
     expect_eq(d, 32'h0, "RO CLEAR write/read returns 0");
+    // RO write-ignore checks on remaining channels and global clear-all
+    for (int ch = 1; ch < 4; ch++) begin
+      write_reg(ch_addr(ch, TIMER1_CUR_OFF), 32'hdead_beef);
+      read_reg(ch_addr(ch, TIMER1_CUR_OFF), d);
+      expect_eq(d, 32'hffff_ffff, $sformatf("RO CURRENT ch%0d ignores write", ch + 1));
+      write_reg(ch_addr(ch, TIMER1_STATUS_OFF), 32'hffff_ffff);
+      read_reg(ch_addr(ch, TIMER1_STATUS_OFF), d);
+      expect_eq(d, 32'h0, $sformatf("RO STATUS ch%0d ignores write", ch + 1));
+      write_reg(ch_addr(ch, TIMER1_CLEAR_OFF), 32'hffff_ffff);
+      read_reg(ch_addr(ch, TIMER1_CLEAR_OFF), d);
+      expect_eq(d, 32'h0, $sformatf("RO CLEAR ch%0d write/read returns 0", ch + 1));
+    end
     write_reg(base + 40'hA0, 32'hffff_ffff);
     read_reg(base + 40'hA0, d); expect_eq(d, 32'h0, "global summary ignores write");
+    write_reg(base + 40'hA4, 32'hffff_ffff);
+    read_reg(base + 40'hA4, d); expect_eq(d, 32'h0, "global clear-all ignores write");
     write_reg(base + 40'hA8, 32'hffff_ffff);
     read_reg(base + 40'hA8, d); expect_eq(d, 32'h0, "global raw ignores write");
 
@@ -356,6 +370,7 @@ class soc_timer_apb_bench_test extends soc_base_test;
     super.connect_phase(phase);
     ip_apb_agt.mon.ap.connect(apb_fifo.analysis_export);
     ip_apb_agt.mon.ap.connect(ip_predictor.bus_in);
+    ip_apb_agt.mon.ap.connect(env.cov.apb_imp);
     ip_predictor.map = ip_regmodel.default_map;
     ip_predictor.adapter = ip_adapter;
   endfunction

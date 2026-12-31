@@ -1,0 +1,14 @@
+========================================================================
+Regression Summary  suite=env_selftest  date=2026-12-31 14:04:43
+========================================================================
+TEST                         SEED   RESULT
+----------------------------------------------------
+soc_env_selftest             1      PASS
+soc_protocol_selftest        1      PASS
+soc_completion_selftest      1      PASS
+soc_memory_selftest          1      PASS
+soc_timer_oracle_selftest    1      PASS
+soc_bridge_selftest          1      PASS
+soc_fw_fail_test             1      PASS
+----------------------------------------------------
+TOTAL=7  PASS=7  FAIL=0  SKIP=0  NOT_IMPLEMENTED=0

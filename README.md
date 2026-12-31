@@ -3,9 +3,9 @@
 基于 openc910 复用的最小可运行 SoC：
 **C910 core + AXI ROM + AXI SRAM + AXI→AHB→APB + APB Timer (+ 完成记录 mailbox)**。
 工程包含最小 Verilog testbench（`sim/`）和完整的 **UVM 1.2 验证环境**（`05_Verification/`），
-VCS-MX O-2018.09-1 下可编译并跑通全部回归。Issue #2 的第三批（EV-06/07/08/09）已实现：
-PS3 mailbox 完成协议、字节级存储器模型、周期级 Timer oracle/精确 RAL、配置感知 PLIC/IRQ 检查与
-AXI↔APB bridge 关联检查。
+VCS-MX O-2018.09-1 下可编译并跑通全部回归。Issue #2 全部批次（EV-00..EV-14）已完成：
+PS3 mailbox 完成协议、字节级存储器模型、周期级 Timer oracle/精确 RAL、配置感知 PLIC/IRQ 检查、
+AXI↔APB bridge 关联检查、需求驱动/可追踪覆盖率与 SVA 激活证据、分层回归/CI、教学文档修正与签核 waiver/IP case。
 
 ## 目录
 
@@ -111,13 +111,25 @@ make cov                                     # urg 覆盖率报告 -> 05_Verific
   `06_Tools_and_Scripts/config/env.example.sh`。
 - 每次测试运行会在 `05_Verification/work/runs/<run_id>/` 保存独立日志与 `result.json`
   （包含精确命令、build/firmware hash、seed、退出码与 UVM 计数）。
-- 当前回归基线（单 seed 1，最新一次实测）：
-  - `soc` 10/10 PASS：smoke、bus、memory、interrupt、**plic_sources（EV-09，scenario 6）**、
-    reset、**error_response（EV-06/07，scenario 4）**、dma/power/stress（占位）；
-  - `env_selftest` 7/7 PASS：env/protocol/completion/memory/timer-oracle/bridge selftest + fw_fail；
-  - `ip_bench` 4/4 PASS：Timer APB、SRAM AXI、ROM AXI、bridge/subsystem bench。
-  - DMA/power/stress 仍为占位用例，不能当作对应功能验证证据；完整要求/状态/PLIC 观测限制见
-    `05_Verification/00_Verification_Plan/Verification_Requirements.md` 与 `Verification_Environment_Spec.md`。
+- 当前回归基线（COV=1 构建 `9a22bf68...`，单 seed + nightly 3 seeds，最新实测）：
+  - `tooling_selftest` 1/1（27 fixtures）：parser/manifest/build/静态检查全部 PASS；
+  - `env_selftest` 7/7：env/protocol/completion/memory/timer-oracle/bridge selftest + fw_fail；
+  - `ip_directed` 4/4：Timer APB、SRAM AXI（含 partial WSTRB/narrow/page boundary）、ROM AXI、bridge bench；
+  - `soc_smoke` 1/1；
+  - `soc_directed` 6/6：bus、memory、interrupt、plic_sources、reset、error_response；
+  - `nightly_random` 3/3：`soc_stress_test` scenario 7，seeds 1/2/3 真实随机合法 SRAM/Timer 流量；
+  - DMA/power 在 manifest 中标记 `NOT_IMPLEMENTED`/out-of-scope，**不当作 PASS 证据**；
+    完整合同/状态/PLIC 观测限制见 `Verification_Requirements.md` 与 `Verification_Environment_Spec.md`。
+- 覆盖率与 SVA 激活证据（EV-11，`COV=1` 14 个 eligible runs 合并）：
+  - 覆盖报告 `05_Verification/05_Coverage/coverage_report/`：GROUP **94.05%**（`cg_axi` 70.88、
+    `cg_fw` 87.50、`cg_plic/cg_apb/cg_reset/cg_irq/cg_bus` 100%）；ASSERT 59.21%；
+  - SVA：DUT/non-alt 58 条断言中 44 active（real successes>0、failures=0）、14 vacuous（AXI stability
+    stall 场景待补齐）、0 failed、0 without attempts；alt 自测 18 条单列；见
+    `05_Verification/05_Coverage/assertion_activation.md`；
+  - 合并仅选择 PASS + `coverage_eligible` + 兼容 build/firmware/cov 的 per-run snapshot，
+    记录 run IDs/排除原因于 `05_Verification/05_Coverage/coverage_merge_manifest.json`；
+  - 需求追踪 `requirements_traceability.md`；未覆盖项/closure 行动见
+    `08_Analysis_and_Signoff/05_Coverage_Closure/coverage_closure_summary.md`。
 - 新增检查器（EV-06..09）：
   - `soc_status_monitor`：PS3 mailbox 完成字格式/test_id/epoch/dup/conflict/FAIL 路径校验；
   - `soc_memory_model`：`.pat` 解析、valid-byte mask、AXI WSTRB/lane/SIZE/burst 地址、ERR SLVERR 策略；
@@ -129,8 +141,13 @@ make cov                                     # urg 覆盖率报告 -> 05_Verific
     在 SoC env 与 bridge bench 中启用，并有故障注入 selftest；
   - 固件 `test_min.c` 新增运行期 scenario 5（FAIL 路径）、6（PLIC source 18..21 阈值/使能屏蔽、pending、
     优先级 claim/complete 顺序与解除屏蔽交付）；scenario 1 在 SRAM 写/读回环前后关闭/恢复 D-cache 以暴露真实 AXI 写。
-- 覆盖率：功能覆盖模型已更新（含 `cg_plic`），旧 `coverage_report/` 为 8 测试基线；需要最新数字时请用
-  `COV=1` 重跑回归 + `make cov`，不要把旧 63.64% 当作当前 closure 证据。
+- 覆盖率：`COV=1` 构建启用 line/cond/fsm/tgl/branch+assert；`make cov`/`gen_coverage_report.sh`
+  通过 `merge_coverage.py` 从 per-run snapshots 合并并自动提取 `assertion_activation.md`。
+  旧 8 测试 63.64% 仅作历史基线保留（`historical_baseline.md`），不是当前验收证据。
+- 分层/CI/工具自测：`python3 06_Tools_and_Scripts/regression/regress.py --suite <suite>` 支持
+  `tooling_selftest/env_selftest/ip_directed/soc_smoke/soc_directed/nightly_random`（及别名
+  `smoke/module/soc/stress/ip_bench/all`）；`./06_Tools_and_Scripts/ci/run_ci.sh [tooling|smoke|directed|nightly|all]`
+  分层 CI；`make tooling_selftest` 跑 27 项无 VCS 自测；`make ci STAGE=...`。
 - 详细说明与学习路线见 `SoC_Verification_Learning_Guide.md`、`05_Verification/00_Verification_Plan/`、
   `05_Verification/07_Test_Report/`。
 
@@ -243,13 +260,14 @@ verdi -dbdir sim/work/simv_min.daidir -ssf sim/work/wave.fsdb &
 
 | Scenario | 内容 | 对应测试 |
 |---|---|---|
-| 0 | 完整流程：SRAM 回环 + Timer 轮询 + Timer 中断 | smoke / reset / stress / env_selftest |
+| 0 | 完整流程：SRAM 回环 + Timer 轮询 + Timer 中断 | smoke / reset / env_selftest |
 | 1 | SRAM 回环（关闭 D-cache 使真实 AXI 写可见，含旧 WB magic 数据不被误判完成） | `soc_memory_test` |
 | 2 | Timer 轮询（T1 load/ctrl/current/raw/clear） | `soc_bus_test` |
 | 3 | Timer 中断 → PLIC source 18 → 机器外部中断处理校验 ID=18 | `soc_interrupt_test` |
 | 4 | ERR 地址区 `0x2000_0000` load 期望 SLVERR，C910 异步 load bus-error 异常处理并恢复 | `soc_error_response_test` |
 | 5 | 主动 FAIL 路径，验证完成 mailbox FAIL 记录及时结束且不判 PASS | `soc_fw_fail_test` |
 | 6 | PLIC sources 18..21：threshold 屏蔽全部 pending、降低阈值后按优先级 21→20→19→18 claim/complete、enable 屏蔽 19/20 后解除屏蔽按 20→19 完成 | `soc_plic_sources_test` |
+| 7 | 基于 `SW_SEED` 的真实随机合法流量：SRAM byte/halfword/word/doubleword（D-cache off）+ 4 通道 Timer 随机 load/mode/mask/delay/clear | `soc_stress_test`（nightly_random seeds 1,2,3） |
 
 完成判定：通过时 `main` 返回 → crt0 `__exit` 向 PS3 mailbox `0x1001_6000+0x00` 写入 PASS 完成字并 park；
 失败走 `__fail` 写入 FAIL 完成字并 park。UVM 由 `soc_status_monitor` 校验；
@@ -263,8 +281,17 @@ verdi -dbdir sim/work/simv_min.daidir -ssf sim/work/wave.fsdb &
 - `axi_rom128.v` 由 `axi_slave128.v` 改写：RAM 换成 `f_spsram_32768x128`，写通路屏蔽（只读）。
 - 固件测试默认单核（`cpu_sub_system_axi` 中 core1 复位固定为 0）；`dma/`、`low_power/` 预留未使用。
 - 波形/调试：VCS 已带 `-debug_access -kdb -lca`，可用 Verdi 打开 `sim/work/simv_min.daidir`。
-- Issue #2 状态：EV-00..10 已实现并回归通过（EV-10 为 IP benches）；EV-11 覆盖闭合/激活证据、
-  EV-12 完整 manifest 门禁/CI、EV-13 教学文档核对、EV-14 签核/waiver 仍为后续工作。
+- **Issue #2 状态**：EV-00..EV-14 全部整改完成并有执行证据：
+  - EV-11 覆盖率模型/追踪/合并/SVA 激活证据；
+  - EV-12 manifest 分层 suites/CI/工具 fixtures（`tooling_selftest` 27/27）；
+  - EV-13 学习指南修正（RAL task/function、模型区分、练习证据等级、过时 WB magic 文本）；
+  - EV-14 waiver/bug/IP case 签核（旧 cache-hit SRAM waiver W-002 已 REVOKED；IP-001/IP-002
+    外部 RTL 依赖保留 OPEN/BLOCKED，不通过放松 checker 绕过）；
+  - 最终报告：`08_Analysis_and_Signoff/09_Final_Verification_Report/Final_Verification_Report.md`；
+    实际 run result.json/日志/汇总证据包：`07_Regression_Result/final_evidence/`。
+  - 当前最小 SoC scope 验收 PASS；未完成项（IP-001/IP-002 RTL 合同确认、14 条 AXI stall SVA
+    激活、部分 AXI 覆盖 bin、完整 lint/formal/CDC/UPF 签核）明确列为后续/阻塞，不宣称完整 CPU ISA
+    验证或芯片签核。
 - PLIC 观测限制：TB 仅被动探测 timer sources 18..21 的 hart0 M-mode pending/enable/active/priority/
   threshold/claim/complete；其余 PLIC 源/上下文/hart 与内部总线事务不在观测范围，详见
   `Verification_Environment_Spec.md` 第 6 节与 `Verification_Requirements.md` REQ-IRQ-004。

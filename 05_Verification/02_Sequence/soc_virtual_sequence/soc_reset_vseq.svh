@@ -37,8 +37,19 @@ class soc_reset_vseq extends soc_smoke_vseq;
     if (wait_cycles_left == 0)
       `uvm_error("RST_VSEQ", "Timed out waiting for traffic before mid-traffic reset")
 
-    // 3) mid-traffic reset: in-flight AXI/APB transactions are canceled and
+    // 3) mid-traffic reset: wait until a transaction is actually in flight,
+    //    then assert reset; in-flight AXI/APB transactions are canceled and
     //    model/RAL/completion state is cleared through reset_monitor broadcast.
+    wait_cycles_left = 50000;
+    while (wait_cycles_left > 0) begin
+      wait_cycles(1);
+      #1;  // let monitors update pending counters after the clock edge
+      if (p_sequencer.cfg.state.pending_apb_txns > 0)
+        break;
+      wait_cycles_left--;
+    end
+    if (wait_cycles_left == 0)
+      `uvm_error("RST_VSEQ", "Timed out waiting for in-flight traffic before mid-traffic reset")
     fork
       run_reset(12, 0);
       check_reset_quiet("mid-traffic-reset");

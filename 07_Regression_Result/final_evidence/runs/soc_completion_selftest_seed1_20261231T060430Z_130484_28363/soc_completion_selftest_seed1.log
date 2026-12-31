@@ -1,0 +1,51 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_completion_selftest +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_completion_selftest_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_completion_selftest_seed1_20261231T060430Z_130484_28363/soc_completion_selftest_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_completion_selftest...
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh(113) @ 0: uvm_test_top.status_mon [STATUS_MON] Completion accepted: test_id=7 epoch=1 status=PASS
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh(113) @ 0: uvm_test_top.status_mon [STATUS_MON] Completion accepted: test_id=7 epoch=2 status=PASS
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh(113) @ 0: uvm_test_top.status_mon [STATUS_MON] Completion accepted: test_id=7 epoch=3 status=FAIL
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_completion_selftest.svh(181) @ 0: uvm_test_top [COMP_SELFTEST] Completion protocol selftest PASS (format/testid/epoch/dup/conflict/PASS/FAIL)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_completion_selftest.svh(183) @ 0: uvm_test_top [SB_SUMMARY]   COMP_SELFTEST: malformed/testid/epoch/dup/conflict/PASS/FAIL checks passed
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_completion_selftest.svh(185) @ 0: uvm_test_top [TEST_COMPLETE] test=soc_completion_selftest
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 0: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_catcher.svh(705) @ 0: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    9
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    9
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 0: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    9
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[COMP_SELFTEST]     1
+[RNTST]     1
+[SB_SUMMARY]     1
+[STATUS_MON]     3
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[UVM/REPORT/CATCHER]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time                    0
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 000 ps
+CPU Time:      1.190 seconds;       Data structure size: 185.8Mb
+Thu Dec 31 14:04:32 2026

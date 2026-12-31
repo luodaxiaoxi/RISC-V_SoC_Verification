@@ -1,0 +1,43 @@
+Dashboard
+
+Date: Thu Dec 31 14:05:55 2026
+
+User: ICer
+
+Version: O-2018.09-1
+Command line: urg -dir /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged.vdb -report /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report -format both 
+
+Number of tests: 14
+
+-------------------------------------------------------------------------------
+Total Coverage Summary 
+SCORE  ASSERT GROUP  
+ 76.63  59.21  94.05 
+
+
+-------------------------------------------------------------------------------
+Hierarchical coverage data for top-level instances 
+SCORE  ASSERT NAME                       
+100.00 100.00 tb_top.u_apb_sva           
+  0.00   0.00 tb_top.u_apb_sva_alt       
+ 63.64  63.64 tb_top.u_axi_sva           
+  9.09   9.09 tb_top.u_axi_sva_alt       
+100.00 100.00 tb_top.u_ip_apb_sva        
+ 54.55  54.55 tb_top.u_ip_axi_sva        
+100.00 100.00 tb_top.u_ip_bridge_apb_sva 
+ 54.55  54.55 tb_top.u_ip_rom_axi_sva    
+100.00 100.00 tb_top.u_rst_sva           
+100.00 100.00 tb_top.u_soc_sva           
+
+
+-------------------------------------------------------------------------------
+Total Module Definition Coverage Summary 
+SCORE  ASSERT 
+ 76.00  76.00 
+
+
+-------------------------------------------------------------------------------
+Total Groups Coverage Summary 
+SCORE  INST SCORE WEIGHT 
+ 94.05  94.05     1      
+

@@ -10,7 +10,7 @@
 | Verification methodology | UVM 1.2 + C firmware stimulus + SVA + coverage + DPI-C reference model |
 | Simulator | Synopsys VCS-MX O-2018.09-1 |
 | Contract | Protocol/scope/requirement IDs: `Verification_Requirements.md` (Issue #2 EV-00) |
-| Status | Issue #2 third batch (EV-06..09) implemented; latest single-seed baseline: soc 10/10, env_selftest 7/7, ip_bench 4/4 PASS (DMA/power/stress still placeholders). Coverage report requires COV=1 refresh after EV-06..09. |
+| Status | Issue #2 EV-00..EV-14 complete; current COV=1 baseline: tooling_selftest 1/1 (27 fixtures), env_selftest 7/7, ip_directed 4/4, soc_smoke 1/1, soc_directed 6/6, nightly_random 3/3 PASS; GROUP coverage 94.05%, ASSERT 59.21%; DMA/power NOT_IMPLEMENTED/out-of-scope; open IP-001/002 and 14 vacuous AXI stability SVA tracked in coverage closure/signoff. |
 
 ## 2. DUT Overview
 
@@ -126,9 +126,9 @@ The DUT is a minimal SoC built by reusing T-Head openc910 RTL:
 | `soc_memory_test` | SRAM R/W via firmware + AXI SRAM access check | Implemented / PASS |
 | `soc_interrupt_test` | Timer P1 IRQ → PLIC → CPU handler | Implemented / PASS |
 | `soc_reset_test` | Extended reset hold, quiet outputs, boot after reset | Implemented / PASS |
-| `soc_dma_test` | Placeholder (no DMA in minimal SoC) | NOT_IMPLEMENTED (runner PASS is not DMA evidence) |
-| `soc_power_test` | Placeholder (no low-power RTL) | NOT_IMPLEMENTED (runner PASS is not power evidence) |
-| `soc_stress_test` | Placeholder extended-timeout smoke | NOT_IMPLEMENTED / extended_smoke (not random stress) |
+| `soc_dma_test` | Placeholder (no DMA in minimal SoC) | NOT_IMPLEMENTED (manifest out_of_scope; not run as PASS evidence) |
+| `soc_power_test` | Placeholder (no low-power RTL) | NOT_IMPLEMENTED (manifest out_of_scope; not run as PASS evidence) |
+| `soc_stress_test` | Real seeded randomized SRAM/Timer traffic (scenario 7) | IMPLEMENTED (nightly_random seeds 1/2/3 PASS) |
 
 Detailed matrix in `06_Testplan/SoC_Testplan.md`.
 

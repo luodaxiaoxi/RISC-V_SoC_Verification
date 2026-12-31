@@ -24,6 +24,7 @@ SUMMARY_RE = re.compile(r"UVM\s+Report\s+Summary")
 TEST_DONE_RE = re.compile(r"\[TEST_DONE\]\s+'run'\s+phase\s+is\s+ready")
 FINISH_RE = re.compile(r"\$finish called from file .*uvm_root\.svh")
 SCOREBOARD_RE = re.compile(r"\[SB_SUMMARY\]")
+BRIDGE_SUMMARY_RE = re.compile(r"\[BRG_SUMMARY\]")
 TIMEOUT_RE = re.compile(
     r"\b(?:timeout|timed\s*out)\b|meeting\s+max\s+simulation\s+time",
     re.IGNORECASE,
@@ -89,6 +90,9 @@ def parse_log(path):
         "has_test_done": False,
         "has_finish": False,
         "has_scoreboard": False,
+        "has_bridge_summary": False,
+        "bridge_mismatches": None,
+        "firmware_status": None,
         "sim_fatal": False,
         "timeout": False,
         "firmware_done": None,
@@ -124,6 +128,13 @@ def parse_log(path):
     res["has_test_done"] = bool(TEST_DONE_RE.search(txt))
     res["has_finish"] = bool(FINISH_RE.search(txt))
     res["has_scoreboard"] = bool(SCOREBOARD_RE.search(txt))
+    res["has_bridge_summary"] = bool(BRIDGE_SUMMARY_RE.search(txt))
+    mb = re.search(r"\[BRG_SUMMARY\][^\n]*mismatches=(\d+)", txt)
+    if mb:
+        res["bridge_mismatches"] = int(mb.group(1))
+    ms = re.search(r"Completion accepted:.*status=(\w+)", txt)
+    if ms:
+        res["firmware_status"] = ms.group(1)
     res["sim_fatal"] = bool(SIM_FATAL_RE.search(txt))
     res["timeout"] = bool(TIMEOUT_RE.search(txt))
 

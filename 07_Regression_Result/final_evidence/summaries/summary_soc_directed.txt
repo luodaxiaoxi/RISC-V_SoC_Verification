@@ -1,0 +1,13 @@
+========================================================================
+Regression Summary  suite=soc_directed  date=2026-12-31 14:05:31
+========================================================================
+TEST                         SEED   RESULT
+----------------------------------------------------
+soc_bus_test                 1      PASS
+soc_memory_test              1      PASS
+soc_interrupt_test           1      PASS
+soc_plic_sources_test        1      PASS
+soc_reset_test               1      PASS
+soc_error_response_test      1      PASS
+----------------------------------------------------
+TOTAL=6  PASS=6  FAIL=0  SKIP=0  NOT_IMPLEMENTED=0

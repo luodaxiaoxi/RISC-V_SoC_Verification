@@ -1,0 +1,35 @@
+Command: /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/./simv_uvm +UVM_TESTNAME=soc_timer_oracle_selftest +ntb_random_seed=1 +INST_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/inst.pat +DATA_PAT=/home/ICer/ic_prjs/RISC-V_SoC_Verification/sw/build/data.pat -cm_name soc_timer_oracle_selftest_seed1 +UVM_NO_RELNOTES +SW_TEST_ID=1 +SW_SEED=1 -l /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_timer_oracle_selftest_seed1_20261231T060435Z_130729_25220/soc_timer_oracle_selftest_seed1.log
+Chronologic VCS simulator copyright 1991-2018
+Contains Synopsys proprietary information.
+Compiler version O-2018.09-1_Full64; Runtime version O-2018.09-1_Full64;  Dec 31 14:04 2026
+********* UVM TB: Init Program *********
+UVM_INFO @ 0: reporter [RNTST] Running test soc_timer_oracle_selftest...
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_timer_oracle_selftest.svh(230) @ 0: uvm_test_top [TIMER_ORACLE] Timer oracle selftest PASS (reset/enable/mode/count/mask/clear/priority/load0-max/fault)
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_timer_oracle_selftest.svh(232) @ 0: uvm_test_top [SB_SUMMARY]   TIMER_ORACLE: reset/enable/mode/reload/count/mask/raw/clear/global/priority/fault-injection passed
+UVM_INFO /home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/03_Testcase/env_selftest/soc_timer_oracle_selftest.svh(234) @ 0: uvm_test_top [TEST_COMPLETE] test=soc_timer_oracle_selftest
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_objection.svh(1276) @ 0: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO /home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_report_server.svh(894) @ 0: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    5
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[RNTST]     1
+[SB_SUMMARY]     1
+[TEST_COMPLETE]     1
+[TEST_DONE]     1
+[TIMER_ORACLE]     1
+
+$finish called from file "/home/synopsys/vcs-mx/O-2018.09-1/etc/uvm-1.2/base/uvm_root.svh", line 527.
+$finish at simulation time                    0
+
+---------------------------------------------------------------------------
+VCS Coverage Metrics: during simulation  was monitored
+---------------------------------------------------------------------------
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 000 ps
+CPU Time:      1.240 seconds;       Data structure size: 185.8Mb
+Thu Dec 31 14:04:37 2026

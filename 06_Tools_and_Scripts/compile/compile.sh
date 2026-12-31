@@ -52,7 +52,7 @@ PY
 fi
 COV_OPTS=()
 if [ "$COV_VAL" = "1" ]; then
-  COV_OPTS=(-cm line+cond+fsm+tgl+branch -cm_dir "$WORK/simv_uvm.vdb")
+  COV_OPTS=(-cm line+cond+fsm+tgl+branch+assert -cm_dir "$WORK/simv_uvm.vdb")
 fi
 
 # Compilation-semantics options included in the build manifest hash.

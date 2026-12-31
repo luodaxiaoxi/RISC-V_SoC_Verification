@@ -1,0 +1,25 @@
+Tests
+
+Total Coverage Summary 
+SCORE  ASSERT GROUP  
+ 76.63  59.21  94.05 
+
+
+Total tests in report: 14
+-------------------------------------------------------------------------------
+Data from the following tests was used to generate this report
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_bridge_bench_test_seed1    
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_bus_test_seed1             
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_error_response_test_seed1  
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_interrupt_test_seed1       
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_memory_test_seed1          
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_plic_sources_test_seed1    
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_reset_test_seed1           
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_rom_axi_bench_test_seed1   
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_smoke_test_seed1           
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_sram_axi_bench_test_seed1  
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_stress_test_seed1          
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_stress_test_seed2          
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_stress_test_seed3          
+/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged/soc_timer_apb_bench_test_seed1 
+

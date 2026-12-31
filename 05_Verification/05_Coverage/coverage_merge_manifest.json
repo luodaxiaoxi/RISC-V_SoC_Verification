@@ -1,0 +1,267 @@
+{
+  "assertion_report_files": [
+    "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report/asserts.html",
+    "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report/asserts.txt"
+  ],
+  "current_build": {
+    "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+    "cov": 1,
+    "vcs_version": "VCS-MX O-2018.09-1"
+  },
+  "current_firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+  "excluded_count": 7,
+  "excluded_runs": [
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_bridge_selftest_seed1_20261231T060437Z_130878_15255",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_bridge_selftest"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_completion_selftest_seed1_20261231T060430Z_130484_28363",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_completion_selftest"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_env_selftest_seed1_20261231T060422Z_130235_21820",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_env_selftest"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_fw_fail_test_seed1_20261231T060440Z_335_29022",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_fw_fail_test"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_memory_selftest_seed1_20261231T060432Z_130606_22117",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_memory_selftest"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_protocol_selftest_seed1_20261231T060427Z_130362_3192",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_protocol_selftest"
+    },
+    {
+      "reason": "not_dut_coverage_eligible",
+      "run_id": "soc_timer_oracle_selftest_seed1_20261231T060435Z_130729_25220",
+      "scope": "env_selftest",
+      "status": "PASS",
+      "test": "soc_timer_oracle_selftest"
+    }
+  ],
+  "generated_at": "2026-12-31T06:05:54Z",
+  "merged_vdb": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged.vdb",
+  "policy": "PASS + coverage_eligible + matching build_id/firmware_id/cov + per-run snapshot",
+  "project_root": "/home/ICer/ic_prjs/RISC-V_SoC_Verification",
+  "report_dir": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report",
+  "schema_version": 1,
+  "selected_count": 14,
+  "selected_runs": [
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_bridge_bench_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_bridge_bench_test_seed1_20261231T060451Z_922_32142/soc_bridge_bench_test_seed1.log",
+      "run_id": "soc_bridge_bench_test_seed1_20261231T060451Z_922_32142",
+      "scope": "ip_bench",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_bridge_bench_test_seed1_20261231T060451Z_922_32142/coverage_testdata",
+      "snapshot_sha256": "62d5a43410a910bc6470279ed9b69ccad2937d3ee05a110de5c56391a2fc2e11",
+      "test": "soc_bridge_bench_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_bus_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_bus_test_seed1_20261231T060458Z_1267_29149/soc_bus_test_seed1.log",
+      "run_id": "soc_bus_test_seed1_20261231T060458Z_1267_29149",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_bus_test_seed1_20261231T060458Z_1267_29149/coverage_testdata",
+      "snapshot_sha256": "38cc873709f0eb07400267436aebe324bc0ecdd94c6823a8c06ef2238acca724",
+      "test": "soc_bus_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_error_response_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_error_response_test_seed1_20261231T060528Z_1995_28225/soc_error_response_test_seed1.log",
+      "run_id": "soc_error_response_test_seed1_20261231T060528Z_1995_28225",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_error_response_test_seed1_20261231T060528Z_1995_28225/coverage_testdata",
+      "snapshot_sha256": "4e49e4d5a3a6323752344467b504346ad918fd393b5096df438f02e5dbc5463b",
+      "test": "soc_error_response_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_interrupt_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_interrupt_test_seed1_20261231T060505Z_1518_9078/soc_interrupt_test_seed1.log",
+      "run_id": "soc_interrupt_test_seed1_20261231T060505Z_1518_9078",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_interrupt_test_seed1_20261231T060505Z_1518_9078/coverage_testdata",
+      "snapshot_sha256": "c039c8e0f3be7a103089cd4daf928fb0dd3363cdd69f31b61e0aafd45531b8ba",
+      "test": "soc_interrupt_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_memory_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_memory_test_seed1_20261231T060502Z_1394_13191/soc_memory_test_seed1.log",
+      "run_id": "soc_memory_test_seed1_20261231T060502Z_1394_13191",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_memory_test_seed1_20261231T060502Z_1394_13191/coverage_testdata",
+      "snapshot_sha256": "5b9eb0775cf1936178dc02d1fa2c531e6260cc33c8218fb4ebc42bb3811ab3b7",
+      "test": "soc_memory_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_plic_sources_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_plic_sources_test_seed1_20261231T060509Z_1675_2853/soc_plic_sources_test_seed1.log",
+      "run_id": "soc_plic_sources_test_seed1_20261231T060509Z_1675_2853",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_plic_sources_test_seed1_20261231T060509Z_1675_2853/coverage_testdata",
+      "snapshot_sha256": "938d3a34838e6263373528c5b535322b770bede4572fa1adcfa9216d30430b3b",
+      "test": "soc_plic_sources_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_reset_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_reset_test_seed1_20261231T060522Z_1815_28287/soc_reset_test_seed1.log",
+      "run_id": "soc_reset_test_seed1_20261231T060522Z_1815_28287",
+      "scope": "soc_directed",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_reset_test_seed1_20261231T060522Z_1815_28287/coverage_testdata",
+      "snapshot_sha256": "c13e8a868d4d40ceee00071b6afebe94bc71bcda65fe2b9c3a09a0db2d8359b7",
+      "test": "soc_reset_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_rom_axi_bench_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_rom_axi_bench_test_seed1_20261231T060448Z_748_14650/soc_rom_axi_bench_test_seed1.log",
+      "run_id": "soc_rom_axi_bench_test_seed1_20261231T060448Z_748_14650",
+      "scope": "ip_bench",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_rom_axi_bench_test_seed1_20261231T060448Z_748_14650/coverage_testdata",
+      "snapshot_sha256": "0acce329f173162190617123a6dac57e567263c82fe1a8988a06981f73a7bcec",
+      "test": "soc_rom_axi_bench_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_smoke_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_smoke_test_seed1_20261231T060453Z_1134_3757/soc_smoke_test_seed1.log",
+      "run_id": "soc_smoke_test_seed1_20261231T060453Z_1134_3757",
+      "scope": "soc_smoke",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_smoke_test_seed1_20261231T060453Z_1134_3757/coverage_testdata",
+      "snapshot_sha256": "2a4b1b704bc07593c7e11b8241a5546765f565cae0a327ef0e78fc59953ebf6e",
+      "test": "soc_smoke_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_sram_axi_bench_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346/soc_sram_axi_bench_test_seed1.log",
+      "run_id": "soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346",
+      "scope": "ip_bench",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_sram_axi_bench_test_seed1_20261231T060446Z_602_13346/coverage_testdata",
+      "snapshot_sha256": "2a4b4e494b062478367c23820728dd876fe2f44abff1b8331d163089d8fa2ce4",
+      "test": "soc_sram_axi_bench_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_stress_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed1_20261231T060531Z_2124_26785/soc_stress_test_seed1.log",
+      "run_id": "soc_stress_test_seed1_20261231T060531Z_2124_26785",
+      "scope": "nightly_random",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed1_20261231T060531Z_2124_26785/coverage_testdata",
+      "snapshot_sha256": "42906a9112c2af6e27c012bf6c09affc77367548f44f2392acac6c70bbc94047",
+      "test": "soc_stress_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_stress_test_seed2",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed2_20261231T060539Z_2278_25942/soc_stress_test_seed2.log",
+      "run_id": "soc_stress_test_seed2_20261231T060539Z_2278_25942",
+      "scope": "nightly_random",
+      "seed": "2",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed2_20261231T060539Z_2278_25942/coverage_testdata",
+      "snapshot_sha256": "0bcdfa710f732ab5865cf624b565b61b73a4bc4e67415d90b6389022ebbbdf51",
+      "test": "soc_stress_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_stress_test_seed3",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed3_20261231T060546Z_2500_8350/soc_stress_test_seed3.log",
+      "run_id": "soc_stress_test_seed3_20261231T060546Z_2500_8350",
+      "scope": "nightly_random",
+      "seed": "3",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_stress_test_seed3_20261231T060546Z_2500_8350/coverage_testdata",
+      "snapshot_sha256": "59e2e4650542eead3c1c6fdffa513d024f98c0e4692b5bc13e87c24995789998",
+      "test": "soc_stress_test"
+    },
+    {
+      "build_id": "9a22bf68d908a2adf5bc3e29b6b3f2946d8428cc4737e2fae0760aae3fe9fb29",
+      "cm_name": "soc_timer_apb_bench_test_seed1",
+      "firmware_id": "4448f27e2dd979af022ce755ca42cf94dd9d38d3ab6e9afff31af3fb9048e0ac",
+      "git_commit": "408b9176251d93abb4a35636d3c32845e4de18d2",
+      "log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_timer_apb_bench_test_seed1_20261231T060443Z_477_11795/soc_timer_apb_bench_test_seed1.log",
+      "run_id": "soc_timer_apb_bench_test_seed1_20261231T060443Z_477_11795",
+      "scope": "ip_bench",
+      "seed": "1",
+      "snapshot": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/runs/soc_timer_apb_bench_test_seed1_20261231T060443Z_477_11795/coverage_testdata",
+      "snapshot_sha256": "9af591bb160b326f775311da66b0823a6b6deba58d2d35a158e49a43bbbd4ead",
+      "test": "soc_timer_apb_bench_test"
+    }
+  ],
+  "summary": "Number of tests: 14 | SCORE=76.63 ASSERT=59.21 GROUP=94.05",
+  "urg_command": [
+    "/home/synopsys/vcs-mx/O-2018.09-1/bin/urg",
+    "-dir",
+    "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/soc_cov_merge_om9x78v4/merged.vdb",
+    "-report",
+    "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/05_Coverage/coverage_report",
+    "-format",
+    "both"
+  ],
+  "urg_exit_code": 0,
+  "urg_log": "/home/ICer/ic_prjs/RISC-V_SoC_Verification/05_Verification/work/urg.log"
+}

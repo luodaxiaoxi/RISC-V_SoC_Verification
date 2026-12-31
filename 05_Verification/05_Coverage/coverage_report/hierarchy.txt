@@ -1,0 +1,17 @@
+Design Hierarchy
+
+Warning: a full compile-time design hierarchy was not found in the database directories specified.  Only the hierarchy that could be inferred from the assertions information is shown.  The full hierarchy can be displayed only when a complete compile-time database is given.
+
+----------------
+SCORE  ASSERT                            
+100.00 100.00 tb_top.u_apb_sva           
+  0.00   0.00 tb_top.u_apb_sva_alt       
+ 63.64  63.64 tb_top.u_axi_sva           
+  9.09   9.09 tb_top.u_axi_sva_alt       
+100.00 100.00 tb_top.u_ip_apb_sva        
+ 54.55  54.55 tb_top.u_ip_axi_sva        
+100.00 100.00 tb_top.u_ip_bridge_apb_sva 
+ 54.55  54.55 tb_top.u_ip_rom_axi_sva    
+100.00 100.00 tb_top.u_rst_sva           
+100.00 100.00 tb_top.u_soc_sva           
+

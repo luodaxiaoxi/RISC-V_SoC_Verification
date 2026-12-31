@@ -306,6 +306,103 @@ static void test_plic_all_sources(void)
   asm volatile("csrci mstatus, 0x8\n\t" ::: "memory");
 }
 
+static uint32_t rng_next(uint32_t *state)
+{
+  uint32_t x = *state;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  if (x == 0) x = 0x1u;
+  *state = x;
+  return x;
+}
+
+static void test_randomized(uint32_t seed)
+{
+  volatile uint32_t i;
+  uint32_t rng = seed ? seed : 0x13579bdfu;
+  volatile uint32_t *chb;
+
+  // A) Seeded legal SRAM accesses with byte/halfword/word/doubleword sizes;
+  //    D-cache is disabled so stores/loads reach AXI and the memory model.
+  asm volatile("csrci mhcr, 0x2\n\tfence iorw,iorw\n\t" ::: "memory");
+  for (i = 0; i < 12; i++) {
+    uint32_t r = rng_next(&rng);
+    uint32_t kind = r % 4;
+    uint32_t base = 0x00080100u + ((r >> 8) & 0x0ff0u);
+    if (kind == 0) {
+      volatile uint8_t *p = (volatile uint8_t *)(base + ((r >> 16) & 0xffu));
+      uint8_t v = (uint8_t)(rng_next(&rng) & 0xffu);
+      *p = v;
+      if (*p != v) fail();
+    } else if (kind == 1) {
+      volatile uint16_t *p = (volatile uint16_t *)(base + ((r >> 16) & 0xfeu));
+      uint16_t v = (uint16_t)(rng_next(&rng) & 0xffffu);
+      *p = v;
+      if (*p != v) fail();
+    } else if (kind == 2) {
+      volatile uint32_t *p = (volatile uint32_t *)(base + ((r >> 16) & 0xfcu));
+      uint32_t v = rng_next(&rng);
+      *p = v;
+      if (*p != v) fail();
+    } else {
+      volatile uint64_t *p = (volatile uint64_t *)
+        ((base & ~7u) + ((r >> 16) & 0xf8u));
+      uint64_t v = ((uint64_t)rng_next(&rng) << 32) | rng_next(&rng);
+      *p = v;
+      if (*p != v) fail();
+    }
+  }
+  asm volatile("fence iorw,iorw\n\tcsrsi mhcr, 0x2\n\t" ::: "memory");
+
+  // B) Seeded 4-channel Timer configuration, mask mode, poll, clear/delay.
+  for (i = 0; i < 8; i++) {
+    uint32_t r = rng_next(&rng);
+    uint32_t ch = r & 3u;
+    uint32_t mode = (r >> 2) & 1u;
+    uint32_t mask = (r >> 3) & 1u;
+    uint32_t load = 24u + ((r >> 8) & 0x3fu);
+    uint32_t delay = 1u + ((r >> 16) & 0x0fu);
+    uint32_t raw_bit = 1u << ch;
+    uint32_t ctrl = 0x1u | (mode << 1) | (mask << 2);
+    uint32_t j;
+
+    chb = (volatile uint32_t *)(TIMER_BASE + 0x14UL * ch);
+    chb[2] = 0;
+    (void)chb[3];                         // CLEAR channel raw
+    chb[0] = load;
+    chb[2] = ctrl;
+    if (mode) {
+      for (j = 0; j < 100000 && (TIMER_RAW_STATUS & raw_bit) == 0; j++)
+        asm volatile("" ::: "memory");
+      if ((TIMER_RAW_STATUS & raw_bit) == 0) fail();
+      // STATUS = raw && !mask (stable while raw pending)
+      if ((chb[4] & 1u) != (mask ? 0u : 1u)) fail();
+      for (j = 0; j < delay * 3u; j++) asm volatile("" ::: "memory");
+      (void)chb[1];
+      if ((r & 0x100u) != 0) (void)TIMER_CLEAR_ALL;
+      else (void)chb[3];
+    } else {
+      // mode0 reloads 0xffffffff; verify counter decrements from max and no
+      // raw interrupt is produced for this short legal delay window.
+      uint32_t c0 = chb[1];
+      for (j = 0; j < 100000 && chb[1] == c0; j++)
+        asm volatile("" ::: "memory");
+      if (chb[1] == c0) fail();
+      if ((chb[4] & 1u) != 0) fail();
+      for (j = 0; j < delay * 3u; j++) asm volatile("" ::: "memory");
+    }
+    chb[2] = 0;
+    for (j = 0; j < 16; j++) asm volatile("" ::: "memory");
+  }
+  // Leave all timer channels disabled/cleared
+  for (i = 0; i < 4; i++) {
+    chb = (volatile uint32_t *)(TIMER_BASE + 0x14UL * i);
+    chb[2] = 0;
+    (void)chb[3];
+  }
+}
+
 static void test_error_response(void)
 {
   volatile uint32_t i;
@@ -359,6 +456,9 @@ int main(void)
       break;
     case 6:
       test_plic_all_sources();
+      break;
+    case 7:
+      test_randomized(seed);
       break;
     default:
       fail();
