@@ -48,32 +48,37 @@
 | Covergroup | Coverpoints | Purpose |
 |---|---|---|
 | `cg_fw` | fw_pass (pass/fail), timer_irqs (0/1/many), apb_timer_ops (0/1-5/6+), plic_seen | Scenario-level closure |
-| `cg_irq` | kind (timer/xintc/plic), timer_idx (0..3) | Interrupt path coverage |
+| `cg_irq` | kind (timer/xintc/plic/claim/complete), timer_idx (0..3) | Interrupt path coverage |
+| `cg_plic` (EV-09) | source 18..21 × timer/PLIC/claim/complete, pending/enable/active, priority>threshold | PLIC config-aware coverage |
 
 ## 3. Goals
 
 | Metric | Phase 1 Target | Notes |
 |---|---|---|
-| Directed test scenarios | 100% of planned directed tests implemented | 8 test classes exist (5 functional + 3 placeholders) |
-| Functional covergroup score | ≥ 60% in first bring-up (63.64% achieved) | Remaining bins require new firmware scenarios (error region, fixed/wrap bursts, timer 2-4, etc.) |
+| Directed test scenarios | 100% of planned directed tests implemented | 7 functional directed tests (smoke/bus/memory/interrupt/plic_sources/reset/error) + 3 placeholders; 7 env/selftest + 4 IP bench |
+| Functional covergroup score | Tracked in coverage report | Model updated for error region/4 timers/PLIC; rerun COV=1 regression to refresh coverage_report (old 63.64% reflected prior 8-test baseline) |
 | Protocol assertions | 0 failures in regression | Achieved |
 | Code coverage | Optional — enable with `COV=1`; target set after first full run | Not required for Phase 1 |
 
-## 4. Current Results (single seed, 8 tests)
+## 4. Current Results
 
-- Functional coverage: **63.64%** (`Number of tests: 8`, merged in `simv_uvm.vdb`).
-- Report: `05_Coverage/coverage_report/dashboard.html` (`summary.txt`).
+- Latest functional/code coverage report: regenerate with `COV=1` after EV-06..09
+  (new tests/scenarios: ERR region, timer channels 2..4 + all registers/global,
+  PLIC sources 18..21 threshold/enable/pending/claim/complete, memory model,
+  bridge correlation). The checked-in `coverage_report/` may predate these tests;
+  do not cite the old 63.64% (8-test baseline) as current closure evidence.
+- Current functional covergroups include protocol `axi_cov`/`apb_cov`/`cross_cov`
+  and scenario `cg_fw`/`cg_irq`/`cg_plic`. Environment/checker selftests and
+  IP benches are separate evidence and not merged as SoC functional coverage.
 
-### Known uncovered bins / closure plan
+### Remaining closure areas
 
-| Uncovered area | Reason | Closure action |
+| Uncovered / refinement area | Reason | Closure action |
 |---|---|---|
-| AXI `cp_region = err` | Firmware never accesses error region | Add negative test firmware accessing `0x2000_0000` (expects AXI error) |
-| AXI `cp_burst = fixed/wrap` | CPU cache-line fills use INCR only | Add firmware performing unaligned/instruction accesses that trigger WRAP, or active AXI master |
-| `cp_len` large (16-255) | minimal firmware short bursts | Add long burst test via cache line fills / active master |
-| APB t2/t3/t4 registers | firmware uses timer1 only | Extend firmware to exercise 4 timers |
-| `cp_write = rd` on clear/raw | firmware only writes load/ctrl | Add reads of all timer registers |
-| `cp_region = other` | illegal mappings | Not applicable/no such region reachable |
+| AXI `cp_burst = fixed/wrap` | CPU cache-line fills / firmware use INCR subset | Active AXI IP bench or targeted master sequences; kernel-level behavior documented |
+| `cp_len` large (16-255) | minimal firmware short bursts | Long burst test or active master sequences |
+| Code coverage holes | COV=1 report needs refresh after new tests | Run COV=1 regression + urg and record run IDs |
+| SVA activation evidence | counts not yet recorded per assertion | EV-11 |
 
 ## 5. Coverage Collection Flow
 

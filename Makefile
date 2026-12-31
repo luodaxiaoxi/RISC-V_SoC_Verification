@@ -17,13 +17,16 @@ SEED  ?= 1
 SUITE ?= soc
 SEEDS ?= 1
 
-.PHONY: fw rtl run clean uvm_compile uvm_run regress cov
+.PHONY: check_env fw rtl run clean uvm_compile uvm_run regress cov lint
 
-# 1) build firmware (C + crt0) -> sw/build/inst.pat, data.pat
+check_env:
+	./06_Tools_and_Scripts/check_env.sh
+
+# 1) build firmware (C + crt0) -> sw/build/{test_min.elf,inst.pat,data.pat,manifest}
 fw:
 	$(MAKE) -C sw
 
-# 2) compile RTL + testbench with VCS
+# 2) compile RTL + testbench with VCS (manifest-based ensure_build)
 rtl:
 	$(MAKE) -C sim
 
@@ -45,7 +48,13 @@ uvm_run:
 	./06_Tools_and_Scripts/simulation/run_test.sh $(TEST) $(SEED)
 
 regress:
-	python3 06_Tools_and_Scripts/regression/regress.py --suite $(SUITE) --seeds $(SEEDS) --no-compile
+	python3 06_Tools_and_Scripts/regression/regress.py --suite $(SUITE) --seeds $(SEEDS)
 
 cov:
 	./06_Tools_and_Scripts/coverage/gen_coverage_report.sh
+
+# ---------------------------------------------------------------------------
+# RTL lint (SpyGlass, 05_Verification/08_Analysis_and_Signoff)
+# ---------------------------------------------------------------------------
+lint:
+	./06_Tools_and_Scripts/lint/lint.sh

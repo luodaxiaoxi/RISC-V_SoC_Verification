@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "project": "RISC-V_SoC_Verification",
+  "dut": "minimal C910 SoC (04_RTL/soc_top/soc_top.v)",
+  "firmware_profiles": {
+    "test_min": {
+      "elf": "sw/build/test_min.elf",
+      "inst": "sw/build/inst.pat",
+      "data": "sw/build/data.pat",
+      "manifest": "sw/build/firmware_manifest.json",
+      "completion": "completion_mailbox_test_id_epoch_status_v1"
+    }
+  },
+  "tests": [
+    {
+      "test_id": "soc_smoke_test",
+      "class": "soc_smoke_test",
+      "scope": "soc_smoke",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass"
+      ],
+      "coverage_goals": [
+        "cg_axi",
+        "cg_apb",
+        "cg_fw"
+      ],
+      "notes": "Reset + boot + basic AXI/APB/IRQ activity"
+    },
+    {
+      "test_id": "soc_bus_test",
+      "class": "soc_bus_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 2,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "apb_timer_ops"
+      ],
+      "coverage_goals": [
+        "cg_axi",
+        "cg_apb",
+        "cx_dir_region"
+      ],
+      "notes": "Firmware scenario 2 timer polling + AXI/APB activity/readback checks"
+    },
+    {
+      "test_id": "soc_memory_test",
+      "class": "soc_memory_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 1,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "axi_sram_access"
+      ],
+      "coverage_goals": [
+        "cg_axi",
+        "cx_dir_region"
+      ],
+      "notes": "Firmware scenario 1 uncached SRAM read/write verified by byte-addressable memory model (EV-07)"
+    },
+    {
+      "test_id": "soc_interrupt_test",
+      "class": "soc_interrupt_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 3,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "timer_irq0",
+        "plic_me_irq"
+      ],
+      "coverage_goals": [
+        "cg_irq",
+        "cg_fw"
+      ],
+      "notes": "Firmware scenario 3 Timer IRQ -> concentrator -> PLIC -> CPU path"
+    },
+    {
+      "test_id": "soc_reset_test",
+      "class": "soc_reset_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass"
+      ],
+      "coverage_goals": [
+        "cg_axi",
+        "cg_apb"
+      ],
+      "notes": "Extended reset hold + quiet outputs + mid-traffic reset with epoch-2 completion"
+    },
+    {
+      "test_id": "soc_env_selftest",
+      "class": "soc_env_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "env_cfg_vif_item_selftest"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-03 verification of typed per-agent cfg/VIF isolation and deep copy/compare; not DUT function coverage"
+    },
+    {
+      "test_id": "soc_protocol_selftest",
+      "class": "soc_protocol_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "axi_apb_protocol_selftest_matrix"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-04 positive/negative selftest for AXI/APB monitors and SVA using alternate VIFs; not DUT coverage"
+    },
+    {
+      "test_id": "soc_dma_test",
+      "class": "soc_dma_test",
+      "scope": "out_of_scope",
+      "implemented": false,
+      "status": "NOT_IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [],
+      "coverage_goals": [],
+      "notes": "Minimal SoC has no DMA RTL (04_RTL/dma placeholder); runner executes smoke flow only"
+    },
+    {
+      "test_id": "soc_power_test",
+      "class": "soc_power_test",
+      "scope": "out_of_scope",
+      "implemented": false,
+      "status": "NOT_IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [],
+      "coverage_goals": [],
+      "notes": "No low-power RTL/UPF support; runner executes smoke flow only"
+    },
+    {
+      "test_id": "soc_stress_test",
+      "class": "soc_stress_test",
+      "scope": "extended_smoke",
+      "implemented": false,
+      "status": "NOT_IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 0,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 400000
+      },
+      "expected_checks": [],
+      "coverage_goals": [],
+      "notes": "Placeholder extended-timeout firmware scenario 0; randomized stress/reset stimulus is future work"
+    },
+    {
+      "test_id": "soc_timer_apb_bench_test",
+      "class": "soc_timer_apb_bench_test",
+      "scope": "ip_bench",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "timer_apb_active_bench",
+        "monitor_items"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-10 standalone active Timer APB bench reusing apb agent/monitor and RAL predictor"
+    },
+    {
+      "test_id": "soc_sram_axi_bench_test",
+      "class": "soc_sram_axi_bench_test",
+      "scope": "ip_bench",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "sram_axi_active_bench",
+        "monitor_items"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-10 standalone active AXI SRAM bench reusing axi agent/monitor and scoreboard"
+    },
+    {
+      "test_id": "soc_rom_axi_bench_test",
+      "class": "soc_rom_axi_bench_test",
+      "scope": "ip_bench",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "rom_axi_active_bench",
+        "monitor_items"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-10 standalone active AXI ROM bench: read pattern + write-ignored read-only check"
+    },
+    {
+      "test_id": "soc_bridge_bench_test",
+      "class": "soc_bridge_bench_test",
+      "scope": "ip_bench",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "bridge_subsystem_active_bench",
+        "monitor_items"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-10 standalone active AXI->AHB->APB->Timer bridge/subsystem bench reusing monitors/RAL/ref model"
+    },
+    {
+      "test_id": "soc_error_response_test",
+      "class": "soc_error_response_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 4,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "err_slverr"
+      ],
+      "coverage_goals": [
+        "cg_axi"
+      ],
+      "notes": "Firmware scenario 4 ERR-region access: expected SLVERR observed and handled by load-access-fault trap"
+    },
+    {
+      "test_id": "soc_completion_selftest",
+      "class": "soc_completion_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "completion_protocol_matrix"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-06 synthetic completion protocol selftest: malformed/testid/epoch/duplicate/conflict/PASS/FAIL and legacy magic ignored"
+    },
+    {
+      "test_id": "soc_fw_fail_test",
+      "class": "soc_fw_fail_test",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 5,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_fail_completion"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-06 firmware scenario 5 deliberate FAIL path: bounded wait ends with FAIL completion record"
+    },
+    {
+      "test_id": "soc_memory_selftest",
+      "class": "soc_memory_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "memory_model_selftest"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-07 byte-addressable memory model selftest: pat/WSTRB/lane/valid-mask/fault-injection/ERR-policy"
+    },
+    {
+      "test_id": "soc_timer_oracle_selftest",
+      "class": "soc_timer_oracle_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "timer_oracle_selftest"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-08 Timer oracle selftest: reset/enable/mode/reload/count/mask/clear/global/event-clear priority/fault detection"
+    },
+    {
+      "test_id": "soc_bridge_selftest",
+      "class": "soc_bridge_selftest",
+      "scope": "env_selftest",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "none",
+      "parameters": {},
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "bridge_checker_selftest"
+      ],
+      "coverage_goals": [],
+      "notes": "EV-09 bridge correlation checker selftest: positive AXI<->APB pairs and injected address/dir/data/lane/resp/epoch/count faults"
+    },
+    {
+      "test_id": "soc_plic_sources_test",
+      "class": "soc_plic_sources_test",
+      "scope": "soc_directed",
+      "implemented": true,
+      "status": "IMPLEMENTED",
+      "firmware": "test_min",
+      "parameters": {
+        "sw_scenario": 6,
+        "sw_test_id": 1
+      },
+      "seeds": [
+        1
+      ],
+      "timeout": {
+        "max_fw_cycles": 200000
+      },
+      "expected_checks": [
+        "uvm_error=0",
+        "uvm_fatal=0",
+        "sb_summary",
+        "fw_pass",
+        "timer_irq0_3",
+        "plic_me_irq",
+        "plic_all_sources_claim_complete"
+      ],
+      "coverage_goals": [
+        "cg_irq",
+        "cg_plic"
+      ],
+      "notes": "EV-09 firmware scenario 6: PLIC sources 18..21 threshold/enable masking, pending, priority claim/complete, unmask delivery"
+    }
+  ]
+}

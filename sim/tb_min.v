@@ -2,7 +2,8 @@
 // Minimal SoC testbench
 //   - drives clock / reset into soc_top
 //   - loads inst.pat into the AXI ROM model and data.pat into the AXI SRAM
-//   - watches C910 writeback data for the crt0 __exit / __fail magic values
+//   - configures the PS3 completion mailbox and watches its completion write
+//     (magic/test_id/epoch/status) for PASS/FAIL
 // ============================================================================
 `timescale 1ns/100ps
 
@@ -32,6 +33,20 @@ module tb_min;
     .i_pad_clk   (clk),
     .i_pad_rst_b (rst_b)
   );
+
+  // --------------------------------------------------------------------------
+  // Completion mailbox configuration (EV-06) - same defaults as UVM tb_top
+  // --------------------------------------------------------------------------
+  integer sw_test_id;
+  integer sw_scenario;
+  integer sw_seed;
+  initial begin
+    if (!$value$plusargs("SW_TEST_ID=%d", sw_test_id)) sw_test_id = 1;
+    if (!$value$plusargs("SW_SCENARIO=%d", sw_scenario)) sw_scenario = 0;
+    if (!$value$plusargs("SW_SEED=%d", sw_seed)) sw_seed = 0;
+    dut.x_mailbox.cfg_word = {sw_test_id[7:0], 8'd1, sw_scenario[7:0], 8'hA5};
+    dut.x_mailbox.cfg_seed = sw_seed;
+  end
 
   // --------------------------------------------------------------------------
   // memory image loading (backdoor into the ROM / SRAM models)
@@ -150,21 +165,8 @@ module tb_min;
   end
 
   // --------------------------------------------------------------------------
-  // C910 writeback data snooping (same mechanism as T-Head smart tb.v)
+  // Completion mailbox monitor (APB PS3 write @ 0x1001_6000 + 0x00)
   // --------------------------------------------------------------------------
-  reg [63:0] value0;
-  reg [63:0] value1;
-  reg [63:0] value2;
-
-  always @(posedge clk) begin
-    value0 <= dut.x_cpu_sub_system_axi.x_rv_integration_platform.x_cpu_top.
-              x_ct_top_0.x_ct_core.x_ct_iu_top.x_ct_iu_rbus.rbus_pipe0_wb_data[63:0];
-    value1 <= dut.x_cpu_sub_system_axi.x_rv_integration_platform.x_cpu_top.
-              x_ct_top_0.x_ct_core.x_ct_iu_top.x_ct_iu_rbus.rbus_pipe1_wb_data[63:0];
-    value2 <= dut.x_cpu_sub_system_axi.x_rv_integration_platform.x_cpu_top.
-              x_ct_top_0.x_ct_core.x_ct_lsu_top.x_ct_lsu_ld_wb.ld_wb_preg_data_sign_extend[63:0];
-  end
-
   integer FILE;
   integer cycles;
   reg     done;
@@ -180,31 +182,47 @@ module tb_min;
         cycles <= 0;
       else begin
         cycles <= cycles + 1;
-        if (value0 == 64'h444333222 || value1 == 64'h444333222 ||
-            value2 == 64'h444333222) begin
-          $display("**********************************************");
-          $display("*    simulation finished successfully        *");
-          $display("**********************************************");
-          $display("    cycles = %0d", cycles);
-          FILE = $fopen("run_case.report", "w");
-          $fwrite(FILE, "TEST PASS\n");
-          $fclose(FILE);
-          done = 1'b1;
-          #10;
-          $finish;
-        end
-        else if (value0 == 64'h2382348720 || value1 == 64'h2382348720 ||
-                 value2 == 64'h2382348720) begin
-          $display("**********************************************");
-          $display("*    simulation finished with error          *");
-          $display("**********************************************");
-          $display("    cycles = %0d", cycles);
-          FILE = $fopen("run_case.report", "w");
-          $fwrite(FILE, "TEST FAIL\n");
-          $fclose(FILE);
-          done = 1'b1;
-          #10;
-          $finish;
+        if (dut.psel_s3 && dut.apb_xx_penable && dut.apb_xx_pwrite &&
+            (dut.apb_xx_paddr[7:2] == 6'd0)) begin
+          if (dut.apb_xx_pwdata[31:28] == 4'hC &&
+              dut.apb_xx_pwdata[3:0] == 4'h1 &&
+              dut.apb_xx_pwdata[11:4] == 8'h5A) begin
+            $display("**********************************************");
+            $display("*    simulation finished successfully        *");
+            $display("**********************************************");
+            $display("    cycles = %0d completion=0x%08h", cycles, dut.apb_xx_pwdata);
+            FILE = $fopen("run_case.report", "w");
+            $fwrite(FILE, "TEST PASS\n");
+            $fclose(FILE);
+            done = 1'b1;
+            #10;
+            $finish;
+          end
+          else if (dut.apb_xx_pwdata[31:28] == 4'hC &&
+                   dut.apb_xx_pwdata[3:0] == 4'h1 &&
+                   dut.apb_xx_pwdata[11:4] == 8'hA5) begin
+            $display("**********************************************");
+            $display("*    simulation finished with error          *");
+            $display("**********************************************");
+            $display("    cycles = %0d completion=0x%08h", cycles, dut.apb_xx_pwdata);
+            FILE = $fopen("run_case.report", "w");
+            $fwrite(FILE, "TEST FAIL\n");
+            $fclose(FILE);
+            done = 1'b1;
+            #10;
+            $finish;
+          end
+          else begin
+            $display("**********************************************");
+            $display("*  malformed completion word 0x%08h  *", dut.apb_xx_pwdata);
+            $display("**********************************************");
+            FILE = $fopen("run_case.report", "w");
+            $fwrite(FILE, "TEST FAIL\n");
+            $fclose(FILE);
+            done = 1'b1;
+            #10;
+            $finish;
+          end
         end
         else if (cycles > 200000) begin
           $display("**********************************************");

@@ -128,12 +128,14 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
   │  axi_if   ◄── 层次化探针 ── dut.biu_pad_* (CPU BIU AXI master)        │
   │  apb_if   ◄── 层次化探针 ── dut.psel_s2 / apb_xx_* / tim_apb_prdata  │
   │  irq_if   ◄── 层次化探针 ── timer_irq / xx_intc_vld / plic_me_int    │
-  │  status_if◄── 层次化探针 ── C910 写回数据 → pass_detect/fail_detect   │
+  │               + PLIC context 探针 (pending/enable/active/prio/thresh/│
+  │                 claim/complete, source 18..21)                       │
+  │  completion: 固件写 APB PS3 mailbox (0x1001_6000)，status_monitor 观测 │
   │                                                                     │
   │  固件后门加载: inst.pat → ROM 模型, data.pat → SRAM 模型              │
   │  SVA 实例: axi_protocol_assertions / apb_protocol_assertions / ...   │
   └─────────────────────────────────────────────────────────────────────┘
-                 │ uvm_config_db (5 个 virtual interface)
+                 │ uvm_config_db (clk_rst/axi/apb/irq + IP bench VIFs)
                  ▼
   ┌─────────────────────────────────────────────────────────────────────┐
   │  soc_env                                                             │
@@ -141,8 +143,9 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
   │   ├─ apb_agent (passive monitor)   ──► analysis_port ─┼─► scoreboard│
   │   ├─ irq_agent (passive monitor)   ──► analysis_port ─┤    coverage │
   │   ├─ reset_agent (active driver)                       │    RAL pred.│
-  │   ├─ timer_reg_block + apb_reg_adapter + predictor     │             │
-  │   ├─ soc_ref_model (SV shadow + DPI-C helper)          │             │
+  │   ├─ status_monitor (mailbox 完成协议) / bridge_checker │             │
+  │   ├─ timer_reg_block (精确 RAL) + passive predictor     │             │
+  │   ├─ reference_model: mem_model / timer_oracle / DPI    │             │
   │   ├─ soc_virtual_sequencer (reset_sqr + cfg/state)     │             │
   │   └─ soc_coverage_collector (covergroups)              │             │
   └─────────────────────────────────────────────────────────────────────┘
@@ -168,24 +171,34 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
    - `soc_base_test` raise objection，启动 `soc_smoke_vseq`；
    - `soc_smoke_vseq` 在 `reset_sqr` 上启动 `soc_reset_seq` → `reset_driver` 拉低 `rst_n` 20 个周期再释放；
    - C910 从 ROM 0x0 开始执行 `crt0.s`，跳到 `main()`（`sw/test_min.c`）：
-     1) SRAM 读写测试；
-     2) APB timer 轮询测试；
-     3) 打补丁 vector_table → 配 PLIC source 18 → 开 mstatus.MIE/mie.MEIE → 等 timer1 中断进入 `timer1_irq_handler`；
-     4) `main` 正常返回 → crt0 `__exit` 把 `0x444333222` 写入 WB 数据；
-   - `tb_top` 的 always 块采样 C910 WB 数据，发现 PASS 魔数后置 `status_if.pass_detect=1`；
+     1) 从 mailbox cfg 读取 test_id/epoch/scenario/seed（`tb_top` 后门配置）；
+     2) 按 scenario 执行（0 完整：SRAM 回环 + timer 轮询 + timer 中断；1 存储器；2 timer 轮询；
+        3 timer IRQ；4 ERR 区 load 期望 SLVERR + 异常恢复；5 主动 FAIL；6 PLIC 18..21 全源测试）；
+     3) 正常返回时 crt0 `__exit` 向 PS3 mailbox `0x1001_6000+0x00` 写 32-bit PASS 完成字并 park；
+        失败走 `__fail` 写 FAIL 完成字并 park（旧 WB magic 不再作为完成依据）；
    - 同时 monitor 一直在采样：
-     - **axi_monitor**：AR/R 与 AW/W/B 组装成 `axi_item` 发到 scoreboard/coverage；
-     - **apb_monitor**：SETUP/ACCESS 组装成 `apb_item` 发到 scoreboard/RAL predictor/coverage；
-     - **irq_monitor**：检测 `timer_irq[0]` 上升沿、`xx_intc_vld` 变化、`plic_core0_me_int` 上升沿；
-   - `soc_smoke_vseq::wait_fw_done` 看到 `pass_detect` 后 `state.mark_fw_done(1)`，序列结束；
-   - base_test 等 5 个周期后 drop objection。
+     - **axi_monitor**：按 ID 队列组装 `axi_item`（含 W-before-AW 缓冲）发到 scoreboard/coverage/bridge checker；
+     - **apb_monitor**：SETUP/ACCESS 组装 `apb_item` 发到 scoreboard/RAL predictor/coverage/bridge checker；
+     - **irq_monitor**：输出 source/edge/time/epoch/PLIC 快照；基于 PLIC 探针做配置感知检查并上报 claim/complete；
+     - **status_monitor**：观测 mailbox AXI 写，校验格式/test_id/epoch/重复/冲突；
+   - `soc_smoke_vseq::wait_fw_done` 等待 `state.fw_done`（由 status_monitor 置位），校验 PASS/FAIL；
+   - base_test 有界 drain（pending 清零保持静默窗口）后 drop objection。
 5. **check_phase**
-   - `soc_scoreboard` 检查 expectation：AXI 活动>0、地址合法性、APB/timer 访问、IRQ 计数、固件 PASS；
+   - `soc_scoreboard` 检查 expectation：地址/响应策略（含 ERR SLVERR）、APB/timer、IRQ/PLIC 计数、memory model、固件完成；
    - `soc_coverage_collector` 采样场景级 covergroup；
    - 打印 `[SB_SUMMARY]`。
 6. **report_phase**
    - base_test 打印 `[RAL]` mirror（验证 passive RAL predictor 生效）。
 7. **结束**：UVM 报告 `UVM_ERROR : 0`。
+
+> **注意（当前实现局限）**：上面“采样 C910 WB 数据碰巧等于 magic 来结束仿真”是
+> bring-up 阶段的简化完成协议，不是规范化 SoC 验证的完成协议。普通数据碰巧等于旧
+> magic、重复/错误 test 的完成、cache/fence 可见性或停车路径都可能产生误判或漏判。
+> 目标方案见 `Verification_Requirements.md` 中 REQ-COMP-001..004（专用
+> mailbox/tohost 完成事件 + test_id/epoch/status，Issue #2 EV-06）。
+>
+> 同样，单 master 不能推出总线全局 in-order；AXI 检查必须按 ID 匹配并允许合法的跨 ID
+> 反序返回（REQ-AXI-007）。
 
 ### 3.3 各组件在本项目中的实现（文件对照）
 
@@ -227,14 +240,22 @@ Random/Stress Tests → Regression → Coverage Closure → Signoff Reports
 ```bash
 cd /home/ICer/ic_prjs/RISC-V_SoC_Verification
 
-# 0) 固件（修改 sw/test_min.c 后需要重新 make）
+# 0) 环境检查（可选配置文件 06_Tools_and_Scripts/config/env.sh）
+./06_Tools_and_Scripts/check_env.sh
+
+# 固件（修改 sw/test_min.c 后 make 会自动重建；生成
+# test_min.elf / inst.pat / data.pat / firmware_manifest.json 一组产物）
 make -C sw
 
-# 1) 编译 UVM 环境（第一次约 50~70s，VCS-MX）
+# 1) 编译 UVM 环境（默认 ensure：build manifest 新鲜则跳过，第一次约 50~70s）
 ./06_Tools_and_Scripts/compile/compile.sh
-#    如需代码覆盖率： COV=1 ./06_Tools_and_Scripts/compile/compile.sh
+#    强制重编： ./06_Tools_and_Scripts/compile/compile.sh force
+#    清理重编： ./06_Tools_and_Scripts/compile/compile.sh clean
+#    如需代码覆盖率： COV=1 ./06_Tools_and_Scripts/compile/compile.sh force
 
 # 2) 跑单个测试（第 2 参数 seed，第 3 参数 1= dump FSDB）
+#    默认 ensure firmware + build，旧日志先清理，结果写入唯一
+#    05_Verification/work/runs/<run_id>/{log,result.json}
 ./06_Tools_and_Scripts/simulation/run_test.sh soc_smoke_test 1
 ./06_Tools_and_Scripts/simulation/run_test.sh soc_smoke_test 1 1
 verdi -dbdir 05_Verification/work/simv_uvm.daidir -ssf 05_Verification/work/wave.fsdb &
@@ -251,15 +272,19 @@ python3 06_Tools_and_Scripts/regression/regress.py --suite smoke --seeds 1,2,3
 python3 06_Tools_and_Scripts/python/parse_logs.py 07_Regression_Result/soc_regression/
 ```
 
-当前实测结果：8/8 测试 PASS，UVM_ERROR=0，所有 SVA 通过，功能覆盖率 63.64%
-（8 个测试合并）。
+当前实测结果（Issue #2 第三批 EV-06..09 完成后，单 seed）：`soc` 10/10、`env_selftest` 7/7、
+`ip_bench` 4/4 PASS，UVM_ERROR=0。DMA/power/stress 仍为占位用例，不能当作对应功能或随机压力
+已充分验证的证据；覆盖模型已加入 memory/PLIC/bridge 等新场景，最新覆盖率需用 `COV=1` 重跑生成。
+要求契约、已完成项与 PLIC 观测限制见 `05_Verification/00_Verification_Plan/Verification_Requirements.md`
+与 `Verification_Environment_Spec.md`。
 
 ---
 
 ## 5. 建议的代码阅读顺序（由浅入深）
 
 1. `05_Verification/00_Verification_Plan/SoC_Verification_Plan.md`、`Verification_Strategy.md`、
-   `Verification_Environment_Spec.md` —— 先知道要验证什么、环境长什么样。
+   `Verification_Requirements.md`、`Verification_Environment_Spec.md` —— 先知道要验证什么、
+   协议/范围契约是什么、环境长什么样、当前还有哪些实现缺口。
 2. `05_Verification/01_UVM_Environment/tb/tb_top.sv` —— 顶层怎么连 DUT/接口/断言/固件加载。
 3. `01_UVM_Environment/common/soc_if.sv` —— 5 个接口的信号定义，理解 AXI/APB/IRQ/status。
 4. `01_UVM_Environment/common/soc_defs.svh`、`soc_env_cfg.svh` —— 地址映射、检查开关。
@@ -302,8 +327,24 @@ python3 06_Tools_and_Scripts/python/parse_logs.py 07_Regression_Result/soc_regre
   在 `soc_interrupt_test` 里检查 `timer_irq_cnt[1] > 0`。
 
 ### 练习 6：RAL 进阶
-- 目前 RAL 只有 passive predictor。尝试用 `env.regmodel.t1_load.get_mirrored_value()`
-  做 check；或者给 RAL 加 `mirror(UVM_CHECK)` 在 `report_phase` 里验证。
+- 目前 RAL 只有 passive predictor：APB monitor 被动观测到的访问更新 mirror，
+  `report_phase` 里只能用零时间函数 `get_mirrored_value()` 打印镜像。
+- 注意：`mirror()` / `write()` / `read()` 都是 **task**，只能放在 `run_phase` 或
+  sequence 中调用，不能在 function 类型的 `report_phase` 中调用；并且只有存在有效
+  前门访问路径（例如独立 IP bench 中的 active APB master）时才应做主动 RAL 测试。
+- 正确的前门检查写法示意（在 sequence / run_phase 中）：
+  ```systemverilog
+  uvm_status_e status;
+  env.regmodel.t1_load.mirror(status, UVM_CHECK, UVM_FRONTDOOR);
+  ```
+  当前 SoC 环境没有额外 active APB master 驱动 DUT 总线，因此只做：
+  ```systemverilog
+  // report_phase (function): zero-time only
+  `uvm_info("RAL", $sformatf("t1_load mirror=0x%08h",
+            env.regmodel.t1_load.get_mirrored_value()), UVM_LOW)
+  ```
+- 打印 mirror 不等于完成独立检查；mirror 只是 predictor 的观测/期望副本，
+  Timer 计数、clear 副作用和中断行为仍需独立 reference model + scoreboard 检查。
   再进阶：如果以后有 active APB master，实现 `uvm_reg_frontdoor` 做真正前门读写。
 
 ### 练习 7：接入一个 active bus agent（进阶）

@@ -406,13 +406,14 @@ V1.0 采用一个 APB 总线连接多个 APB Slave。
 | --- | --- | --- | --- |
 | P1 | UART | 早期规划 0x4000\_0000 起 | Not Integrated（当前未实例化） |
 | P2 | Timer (APB Timer) | 0x1001\_1000–0x1001\_1FFF | Supported（复用 `04_RTL/peripheral/timer.v`，4 通道，寄存器偏移 0x00–0xA8） |
-| P0/P3/P4/P5 | GPIO / Watchdog / DMA\_REG / SYS\_CTRL | 早期规划（具体地址 TBD） | Not Integrated（当前未实例化） |
+| P3 | Completion Mailbox (`soc_mailbox.v`) | 0x1001\_6000–0x1001\_6FFF | Supported（验证完成记录 mailbox，+0x00 completion/+0x04 cfg/+0x08 seed） |
+| P0/P4/P5 | GPIO / Watchdog / DMA\_REG / SYS\_CTRL | 早期规划（具体地址 TBD） | Not Integrated（当前未实例化） |
 
 APB Peripheral 总窗口：
 
 `0x1000_0000–0x1FFF_FFFF`
 
-其中 APB Peripheral 是父级地址窗口，各外设为其子地址窗口；当前 `apb_bridge.v` 保留 PS1/PS3–PS7 槽位（PS2 为 Timer），未连接槽位的 PRDATA 返回 0。
+其中 APB Peripheral 是父级地址窗口，各外设为其子地址窗口；当前 `apb_bridge.v` 保留 PS1/PS4–PS7 槽位（PS2 为 Timer，PS3 为完成记录 mailbox），未连接槽位的 PRDATA 返回 0。
 
 Timer 相对寄存器偏移、字段与复位值以 `02_IP_Specification/Peripheral/Timer/Timer_IP_Spec.md` 和 `03_Register_Specification/Register_Spec/Timer_V1.0_Register_Form.xlsx` 为准。
 
@@ -1177,7 +1178,7 @@ C910 Wrapper 负责连接和适配，不应重新实现 C910 内部功能。
 
 # 16. V1.0 集成验收标准
 
-> 当前验收状态（2026-12-31）：最小集成已满足 Boot ROM/SRAM/APB Timer 访问、Timer 计数与中断、Timer→PLIC→CPU 中断链路、单时钟/复位及最小 UVM 环境（8/8 测试 PASS，功能覆盖率 63.64%）；UART/GPIO/Watchdog/DMA/DMA_REG/SYS_CTRL/双核/JTAG 相关条目尚未集成，属后续规划验收项。
+> 当前验收状态（2026-12-31）：最小集成已满足 Boot ROM/SRAM/APB Timer 访问、APB PS3 完成记录 mailbox、Timer 计数与中断、Timer→PLIC（sources 18..21）→CPU 中断链路、单时钟/复位及 UVM 验证环境（最新单 seed 回归：soc 10/10、env_selftest 7/7、ip_bench 4/4 PASS；DMA/power/stress 占位）；UART/GPIO/Watchdog/DMA/DMA_REG/SYS_CTRL/双核/JTAG 相关条目尚未集成，属后续规划验收项。
 
 V1.0 集成完成需要满足以下要求。
 

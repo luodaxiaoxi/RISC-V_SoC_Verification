@@ -17,3 +17,10 @@ verdiLog/
 *.swp
 *~
 .DS_Store
+
+# Local site tool/license configuration (do not commit credentials)
+06_Tools_and_Scripts/config/env.sh
+
+# Python bytecode
+__pycache__/
+*.pyc

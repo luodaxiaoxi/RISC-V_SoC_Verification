@@ -13,6 +13,7 @@ Usage:
 """
 import argparse
 import datetime
+import json
 import os
 import shutil
 import subprocess
@@ -25,15 +26,23 @@ COMPILE = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "compile", "compile
 PARSE_LOGS = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "python", "parse_logs.py")
 WORK = os.path.join(PROJECT_ROOT, "05_Verification", "work")
 RESULT_ROOT = os.path.join(PROJECT_ROOT, "07_Regression_Result")
+MANIFEST_PATH = os.path.join(PROJECT_ROOT, "05_Verification", "06_Testplan", "test_manifest.json")
 
 SUITES = {
     "smoke": ["soc_smoke_test"],
     "module": ["soc_bus_test", "soc_memory_test", "soc_interrupt_test",
-               "soc_reset_test", "soc_dma_test", "soc_power_test"],
+               "soc_plic_sources_test", "soc_reset_test",
+               "soc_error_response_test", "soc_dma_test", "soc_power_test"],
     "soc": ["soc_smoke_test", "soc_bus_test", "soc_memory_test",
-            "soc_interrupt_test", "soc_reset_test", "soc_dma_test",
-            "soc_power_test", "soc_stress_test"],
+            "soc_interrupt_test", "soc_plic_sources_test", "soc_reset_test",
+            "soc_error_response_test", "soc_dma_test", "soc_power_test",
+            "soc_stress_test"],
     "stress": ["soc_stress_test"],
+    "env_selftest": ["soc_env_selftest", "soc_protocol_selftest",
+                     "soc_completion_selftest", "soc_memory_selftest",
+                     "soc_timer_oracle_selftest", "soc_bridge_selftest",
+                     "soc_fw_fail_test"],
+    "ip_bench": ["soc_timer_apb_bench_test", "soc_sram_axi_bench_test", "soc_rom_axi_bench_test", "soc_bridge_bench_test"],
 }
 
 RESULT_SUBDIR = {
@@ -41,7 +50,21 @@ RESULT_SUBDIR = {
     "module": "module_regression",
     "soc": "soc_regression",
     "stress": "stress",
+    "env_selftest": "env_selftest",
+    "ip_bench": "ip_bench",
 }
+
+
+
+def load_manifest_params():
+    if not os.path.isfile(MANIFEST_PATH):
+        return {}
+    try:
+        with open(MANIFEST_PATH) as fh:
+            data = json.load(fh)
+        return {t.get("test_id"): (t.get("parameters") or {}) for t in data.get("tests", [])}
+    except Exception:
+        return {}
 
 
 def run(cmd, env=None):
@@ -83,11 +106,19 @@ def main():
     with open(os.path.join(seed_list_dir, f"seeds_{args.suite}.txt"), "w") as f:
         f.write(",".join(str(s) for s in seeds) + "\n")
 
+    manifest_params = load_manifest_params()
     results = []
     for test in tests:
         for seed in seeds:
             env = dict(os.environ)
             env["LOG_DIR"] = log_dir
+            params = manifest_params.get(test, {})
+            if "sw_scenario" in params:
+                env["SW_SCENARIO"] = str(params["sw_scenario"])
+            if "sw_test_id" in params:
+                env["SW_TEST_ID"] = str(params["sw_test_id"])
+            if "sw_seed" in params:
+                env["SW_SEED"] = str(params["sw_seed"])
             log = os.path.join(log_dir, f"{test}_seed{seed}.log")
             dst_log = os.path.join(out_dir, f"{test}_seed{seed}.log")
             # Remove stale logs before the run so an old PASS cannot be reused.

@@ -51,6 +51,13 @@ class soc_coverage_collector extends uvm_component;
   function void write_cov_irq(irq_item tr);
     if (!enable_coverage) return;
     m_func_cov.cg_irq.sample(tr.kind, tr.index);
+    if (tr.source_id >= 18 && tr.source_id <= 21) begin
+      int off = tr.source_id - 18;
+      m_func_cov.cg_plic.sample(tr.kind, tr.source_id,
+                                tr.plic_pending[off], tr.plic_enable[off],
+                                tr.plic_active[off],
+                                tr.plic_prio[off*5 +: 5], tr.plic_threshold);
+    end
   endfunction
 
   function void check_phase(uvm_phase phase);

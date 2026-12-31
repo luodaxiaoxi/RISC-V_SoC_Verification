@@ -9,7 +9,8 @@
 | DUT version | openc910-based minimal integration |
 | Verification methodology | UVM 1.2 + C firmware stimulus + SVA + coverage + DPI-C reference model |
 | Simulator | Synopsys VCS-MX O-2018.09-1 |
-| Status | v1.0 — 8/8 directed tests PASS, functional coverage 63.64% (single seed) |
+| Contract | Protocol/scope/requirement IDs: `Verification_Requirements.md` (Issue #2 EV-00) |
+| Status | Issue #2 third batch (EV-06..09) implemented; latest single-seed baseline: soc 10/10, env_selftest 7/7, ip_bench 4/4 PASS (DMA/power/stress still placeholders). Coverage report requires COV=1 refresh after EV-06..09. |
 
 ## 2. DUT Overview
 
@@ -109,6 +110,13 @@ The DUT is a minimal SoC built by reusing T-Head openc910 RTL:
 | VI-09 | Reset behavior | Reset sequence + reset assertions | Timer IRQ/AXI idle in reset; clean boot after release |
 | VI-10 | RAL mirror tracking | `uvm_reg_predictor` on APB monitor | Timer load/ctrl mirror matches firmware writes |
 
+> The checks above are the current bring-up baseline. The target requirements
+> (byte-level memory data checking, dynamic Timer oracle, PLIC configuration
+> causality, mailbox completion, protocol checker selftests, reset/drain
+> lifecycle) are defined with IDs in `Verification_Requirements.md`; gaps and
+> implementation stages are tracked in `Verification_Environment_Spec.md`
+> Section 6 and Issue #2 EV-00..EV-14.
+
 ## 5. Test Scenarios (Summary)
 
 | Test | Scenario | Status |
@@ -118,9 +126,9 @@ The DUT is a minimal SoC built by reusing T-Head openc910 RTL:
 | `soc_memory_test` | SRAM R/W via firmware + AXI SRAM access check | Implemented / PASS |
 | `soc_interrupt_test` | Timer P1 IRQ → PLIC → CPU handler | Implemented / PASS |
 | `soc_reset_test` | Extended reset hold, quiet outputs, boot after reset | Implemented / PASS |
-| `soc_dma_test` | Placeholder (no DMA in minimal SoC) | Placeholder / PASS |
-| `soc_power_test` | Placeholder (no low-power RTL) | Placeholder / PASS |
-| `soc_stress_test` | Placeholder extended-timeout smoke | Placeholder / PASS |
+| `soc_dma_test` | Placeholder (no DMA in minimal SoC) | NOT_IMPLEMENTED (runner PASS is not DMA evidence) |
+| `soc_power_test` | Placeholder (no low-power RTL) | NOT_IMPLEMENTED (runner PASS is not power evidence) |
+| `soc_stress_test` | Placeholder extended-timeout smoke | NOT_IMPLEMENTED / extended_smoke (not random stress) |
 
 Detailed matrix in `06_Testplan/SoC_Testplan.md`.
 
@@ -144,8 +152,11 @@ Detailed matrix in `06_Testplan/SoC_Testplan.md`.
 - Firmware toolchain wrapper only supports standard RV64 instructions; tests
   using T-Head-only instructions need the official T-Head GCC.
 - CPU caches are write-back: firmware stores may not appear as AXI writes
-  (cache-line fills dominate); SRAM write checks must rely on firmware self-check
-  or non-cacheable firmware accesses.
+  (cache-line fills dominate). Cache-hit firmware self-check is **not** proof of
+  the SRAM AXI write path and is not an acceptable waiver for SRAM write data
+  checking; verification must use non-cacheable accesses or cache
+  clean/invalidate/fence and read back through the slave with an independent
+  byte-addressable model (REQ-MEM-002/003, EV-06/EV-07/EV-14).
 - Minimal SoC does not expose internal buses as ports; UVM probes them via
   hierarchical assigns in `tb_top.sv`. If the SoC top gains explicit monitor
   ports, update `tb_top.sv` accordingly.

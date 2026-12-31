@@ -7,30 +7,41 @@ The environment is a UVM 1.2 testbench wrapping the minimal C910 SoC
 at its top level, internal bus signals (CPU AXI BIU, APB bridge output, timer
 IRQ) are probed with hierarchical assigns in `tb_top.sv` into SV interfaces.
 
+The protocol/requirement contract is defined in
+`05_Verification/00_Verification_Plan/Verification_Requirements.md`. This
+document describes the environment implementation; where the current
+implementation does not yet meet the target contract, the gap is listed in
+Section 6 and tracked by the corresponding Issue #2 EV task.
+
 ```
 +----------------------------------------------------------------------------------+
 | tb_top.sv                                                                         |
 |                                                                                   |
 |  clk_rst_if ── clk/rst ──> soc_top (dut)                                          |
-|  axi_if <── probes ── dut.biu_pad_* (CPU BIU AXI master)                          |
+|  axi_if <── probes ── dut.biu_pad_* (CPU BIU AXI4 master; FIFO arready probe)     |
 |  apb_if <── probes ── dut.psel_s2 / apb_xx_* / tim_apb_prdata                     |
-|  irq_if <── probes ── dut.timer_irq / dut.xx_intc_vld / openC910 plic_core0_me_int|
-|  status_if <── probes ── CPU WB data regs → pass_detect / fail_detect             |
+|  irq_if <── probes ── dut.timer_irq / dut.xx_intc_vld / openC910 plic_core0_me_int
+|                       + PLIC context probes (pending/enable/active/prio/thresh/   |
+|                         claim/complete for timer sources 18..21)                  |
+|  completion: firmware writes APB PS3 mailbox (0x1001_6000); status_mon observes   |
+|              AXI mailbox writes (no WB magic sniffing/status_if)                  |
 |  SVA: axi_protocol_assertions / apb_protocol_assertions / reset_assertions /    |
 |       soc_assertions                                                              |
 |  firmware backdoor loader: inst.pat -> ROM model, data.pat -> SRAM model         |
 +----------------------------------------------------------------------------------+
-                │ uvm_config_db (clk_rst_vif, axi_vif, apb_vif, irq_vif, status_vif)
+                │ uvm_config_db (clk_rst_vif, axi_vif, apb_vif, irq_vif + IP bench VIFs)
                 ▼
 +----------------------------------------------------------------------------------+
 | UVM env (soc_env)                                                                 |
 |  cfg: soc_env_cfg (vifs, active/passive, expectation flags, shared state)         |
 |  agents: axi_agent(passive) / apb_agent(passive) / irq_agent(passive) /           |
 |          reset_agent(active)                                                      |
-|  scoreboard: soc_scoreboard (AXI/APB/IRQ analysis)                                |
+|  scoreboard: soc_scoreboard (AXI/APB/IRQ + memory model + completion checks)      |
+|  checkers: soc_status_monitor (completion mailbox), soc_bridge_checker (AXI<->APB)|
 |  coverage: soc_coverage_collector (axi_cov, apb_cov, cross_cov, soc_func_cov)     |
-|  RAL: timer_reg_block + apb_reg_adapter + uvm_reg_predictor(passive)              |
-|  reference model: soc_ref_model (SV shadow + DPI-C helpers)                       |
+|  RAL: timer_reg_block (accurate fields/reset/volatile) + passive predictor        |
+|  reference model: soc_ref_model (DPI-C helpers), soc_memory_model (byte mask),    |
+|                   soc_timer_oracle (cycle-oriented timer reference)               |
 |  virtual sequencer: soc_virtual_sequencer (reset_sqr, cfg/state)                   |
 +----------------------------------------------------------------------------------+
                 ▲
@@ -45,101 +56,226 @@ IRQ) are probed with hierarchical assigns in `tb_top.sv` into SV interfaces.
 | Interface | Clock/Reset | Signals | Used by |
 |---|---|---|---|
 | `clk_rst_if` | — | `clk`, `rst_n` | clock gen (tb), reset_driver |
-| `axi_if` | `clk`, `rst_n` | AR/AW/W/B/R channels (40-bit addr, 128-bit data, 8-bit ID, 16-bit WSTRB) + `mon_cb` clocking block | axi_monitor, AXI SVA |
-| `apb_if` | `clk`, `rst_n` | `psel/penable/pwrite/paddr[39:0]/pwdata[31:0]/prdata[31:0]` + `mon_cb` | apb_monitor, APB SVA |
-| `irq_if` | `clk`, `rst_n` | `timer_irq[3:0]`, `xx_intc_vld[39:0]`, `plic_core0_me_int` + `mon_cb` | irq_monitor, IRQ SVA |
-| `status_if` | `clk`, `rst_n` | `wb0/1/2[63:0]`, `pass_detect`, `fail_detect`, `cycle_count[31:0]` | base vseq, scoreboard |
+| `axi_if` | `clk`, `rst_n` | AXI4 128-bit CPU BIU: AR/AW/W/B/R (40-bit addr, 128-bit data, 8-bit ID, 16-bit WSTRB, 8-bit synthetic WID) + `mon_cb` clocking block | axi_monitor, AXI SVA |
+| `apb_if` | `clk`, `rst_n` | `psel/penable/pwrite/paddr[39:0]/pwdata[31:0]/prdata[31:0]` + `mon_cb` (no PREADY/PSLVERR on current DUT) | apb_monitor, APB SVA |
+| `irq_if` | `clk`, `rst_n` | `timer_irq[3:0]`, `xx_intc_vld[39:0]`, `plic_core0_me_int`; PLIC context probes for sources 18..21: `plic_src_pending/enable/active[3:0]`, `plic_src_prio[19:0]` (4x5-bit), `plic_threshold_m[4:0]`, `plic_claim_vld/cmplt_vld[3:0]`, `plic_mclaim_id[9:0]`; `mon_cb` | irq_monitor, IRQ SVA |
+| `status_if` | `clk`, `rst_n` | Legacy WB sniffing interface; defined but no longer instantiated/used (completion is via PS3 mailbox + status monitor) | — |
+| `ip_ctrl_if` | `clk` | independent reset for standalone IP benches; default low so SoC tests keep bench idle | IP bench tests |
+
+#### 2.1.1 Interface Protocol Contract (summary)
+
+The full requirement IDs are in `Verification_Requirements.md`.
+
+- **AXI (CPU BIU)**: 40-bit address, 128-bit data AXI4 master interface with a
+  synthetic WID generated by `wid_for_axi4` (AWID FIFO order). It is not
+  AXI4-Lite. Writes follow AW acceptance order (no W interleaving); read
+  responses must be matched per RID, same-ID responses stay in order while
+  different-ID responses may return out of order. A monitor must not assume
+  global in-order just because there is one master. BURST/SIZE/LEN follow AXI4
+  semantics for the supported subset. The ERR window
+  `0x2000_0000 – 0xff_ffff_ffff` returns SLVERR (`2'b10`) per `axi_err128.v`.
+  VALID-qualified payload must be known (no X/Z) and stable under stall.
+  Assertion of reset cancels in-flight transactions.
+- **APB (bridge -> timer slot)**: fixed two-cycle SETUP (`PSEL=1,PENABLE=0`)
+  then ACCESS (`PSEL=1,PENABLE=1`), no wait states, no PREADY/PSLVERR. PWRITE/
+  PADDR/PWDATA stable from SETUP through ACCESS. Only `PSEL2` (timer slot) is
+  connected; shared PENABLE activity when `PSEL2=0` must be ignored. Timer
+  address decode follows `04_RTL/peripheral/timer.v` and the Timer IP spec
+  (channel stride 0x14, paddr[7:2] decode/mirror behavior).
+- **IRQ path**: `timer_irq[3:0]` -> `irq_concentrator` -> `xx_intc_vld[5:2]`
+  -> PLIC sources 18..21. PLIC delivery checks require actual
+  enable/priority/threshold/in-service configuration.
+- **Reset**: active-low `rst_n`, async assert / sync release. TB epochs are
+  labels only; interfaces have no epoch bits.
 
 ### 2.2 Agents (`01_UVM_Environment/agent/`)
 
+Each agent receives a typed cfg object (`common/soc_agent_cfgs.svh`) along an
+explicit `uvm_config_db` path (`env.<agent>` -> `<agent>.mon`/`.drv`) and gets
+its VIF from that cfg only. Wildcard bindings and duplicate bus VIFs in
+`soc_env_cfg` have been removed (EV-03). Missing cfg/VIF or unsupported ACTIVE
+mode on a passive bus agent is a `uvm_fatal` in build_phase.
+
 | Agent | Mode | Components | Analysis port | Notes |
 |---|---|---|---|---|
-| `axi_agent` | PASSIVE | `axi_monitor` | `ap : axi_item` | Assembles AR/R and AW/W/B into transactions; queues assume in-order responses (matches single-master minimal SoC) |
-| `apb_agent` | PASSIVE | `apb_monitor` | `ap : apb_item` | Emits one item per SETUP→ACCESS pair |
-| `irq_agent` | PASSIVE | `irq_monitor` | `ap : irq_item` | Emits per rising edge of timer_irq lines, changes of xx_intc_vld, rising plic me_int |
-| `reset_agent` | ACTIVE | `reset_driver`, `uvm_sequencer#(reset_item)` | — | Drives `clk_rst_if.rst_n`: assert low, wait `hold_cycles`, release |
+| `axi_agent` | PASSIVE (SoC) / ACTIVE only with `allow_active=1` in IP bench | `axi_monitor` (+ `axi_driver`/sequencer in IP bench) | `ap : axi_item` | EV-04 monitor: per-ID queues (same-ID in-order, cross-ID OOO), AW/W independent capture with W-before-AW buffering, per-beat data/strb/resp/last, synthetic WID check, X/Z checks, LAST/beat-count, unknown/unsolicited ID and pending checks |
+| `apb_agent` | PASSIVE (SoC) / ACTIVE only with `allow_active=1` in IP bench | `apb_monitor` (+ `apb_driver`/sequencer in IP bench) | `ap : apb_item` | EV-04 monitor: psel-gated shared PENABLE handling, missing SETUP, sustained ACCESS, payload change, X/Z payload checks, pending setup check |
+| `irq_agent` | PASSIVE | `irq_monitor` | `ap : irq_item` | EV-09: emits source_id/index, rising/falling edge, sample/prev time, epoch and PLIC context snapshots for timer_irq/xx_intc_vld/PLIC me/claim/complete; checks mapping/knownness, config-aware arbitration invariant (enabled+pending+priority>threshold+!in-service when me_int high) and claim/complete pending/active transitions. Internal PLIC probes are timer-source-only passive RTL observation; see REQ-IRQ-004 limitation. |
+| `reset_agent` | ACTIVE | `reset_driver`, `reset_monitor`, `uvm_sequencer#(reset_item)` | `reset_monitor.ap : reset_item` | Driver uses negedge `drv_cb`; monitor broadcasts RESET_ASSERT/RELEASE with TB epoch; scoreboard synchronously resets RAL/ref-model/completion state |
+
+Active drivers are only created when a standalone IP bench sets `allow_active=1`
+and `active=UVM_ACTIVE`; the SoC environment keeps all bus agents passive so it
+never puts a second driver on CPU/bridge-driven nets.
 
 ### 2.3 Environment Config (`soc_env_cfg`)
 
-Fields:
-- `clk_rst_vif`, `axi_vif`, `apb_vif`, `irq_vif`, `status_vif`
-- active/passive enums (default PASSIVE for bus agents)
+Current fields:
+- completion protocol: `expected_test_id` (default 1), `expect_fw_completion` (default 1)
+- typed per-agent cfgs: `axi_cfg`, `apb_cfg`, `irq_cfg`, `rst_cfg`
+  - each owns its virtual interface and active/passive mode
+  - `rst_cfg.vif` is the single clock/reset VIF source used by base vseq/tests
 - feature flags `has_dma=0`, `has_power=0`
 - per-test expectations: `expect_axi_activity`, `expect_sram_access`,
   `expect_apb_activity`, `expect_timer_ops`, `expect_timer_irq`,
-  `expect_plic_irq`, `check_addr_ranges`, `check_timer_readback`
-- `max_fw_cycles` (default 200000)
-- `state : soc_shared_state` (counters/flags shared with sequence & coverage)
+  `expect_plic_irq`, `expect_plic_all_sources`, `expect_fw_pass`,
+  `allow_err_region`, `expect_err_slverr`, `check_addr_ranges`,
+  `check_timer_readback`, `check_bridge`
+- memory model image paths: `mem_inst_pat`, `mem_data_pat` (from plusargs)
+- `max_fw_cycles` (200000), bounded drain `drain_quiet_cycles`/`max_drain_cycles`
+- `state : soc_shared_state` (counters/flags/pending/epoch/PLIC claim-complete counts
+  shared with monitors, sequence, scoreboard and coverage)
+
+`tb_top` binds the five interface handles at the explicit `uvm_test_top` path;
+`soc_base_test` populates the typed owner cfg and passes it through
+`uvm_config_db` at explicit child paths. No `"*"` wildcard binding remains.
 
 ### 2.4 Scoreboard (`scoreboard/soc_scoreboard.svh`)
 
 - `write_sb_axi`: region decode via DPI-C `soc_ref_model::addr_region`;
-  counts reads/writes/SRAM/ROM/APB/err; flags error-region or unmapped access;
-  checks OKAY response, legal burst, beat count == len+1.
+  counts reads/writes/SRAM/ROM/APB/err; ERR-region policy (`allow_err_region`,
+  `expect_err_slverr`); checks OKAY response/legal burst/beat count; EV-07 feeds
+  SRAM writes/reads through `soc_memory_model` (byte/WSTRB/lane/valid-mask,
+  `SB_MEM` mismatches, ROM write error).
 - `write_sb_apb`: checks address in APB region; for timer window counts ops,
-  updates reference model on writes, checks deterministic read-back (load/ctrl).
-- `write_sb_irq`: counts timer_irq per channel, xx_intc_vld events, PLIC me events.
-- `check_phase`: per-test expectation checks + summary log `[SB_SUMMARY]`.
+  updates ref model on writes, checks deterministic load/ctrl read-back.
+- `write_sb_irq`: counts timer_irq rising edges, xintc events, PLIC me rising,
+  and PLIC claim/complete counts per source 18..21; logs source/edge/epoch/PLIC snapshots.
+- `check_phase`: per-test expectations (including all-source PLIC claim/complete,
+  ERR SLVERR observed), pending transaction check, summary `[SB_SUMMARY]` with
+  MEM/IRQ/claim/complete counters.
+
+EV-07 memory model: `soc_memory_model` parses `.pat` (word-index `@` offset,
+big-endian word display -> bytes at consecutive addresses), keeps associative
+memory + valid-byte mask, applies AXI WSTRB/lane/SIZE/burst addresses, and
+checks only valid bytes in active transfer lanes; uninitialized bytes are not
+treated as false mismatches.
+EV-09 bridge checker: `soc_bridge_checker` correlates AXI timer-window
+transactions with APB timer-slot transactions (direction/address/epoch/response/
+data/lane/WSTRB/count) and is connected in both the SoC environment and the
+bridge bench; synthetic selftest injects address/direction/data/lane/response/
+epoch/count faults.
 
 ### 2.5 Reference Model (`reference_model/`)
 
 - `soc_ref_model.svh`:
-  - static `addr_region()` → DPI-C `dpi_soc_addr_region()`
-  - static `timer_plic_id()` → DPI-C `dpi_soc_plic_irq_id()`
+  - static `addr_region()` -> DPI-C `dpi_soc_addr_region()`
+  - static `timer_plic_id()` -> DPI-C `dpi_soc_plic_irq_id()`
   - timer shadow for load/ctrl registers; `write_apb()` / `read_apb()`
 - `dpi/soc_dpi_model.c`: C implementation compiled into VCS via DPI-C.
 
+These are address/PLIC helper functions and a static register shadow for
+deterministic load/ctrl read-back, not a CPU ISS.
+- `soc_memory_model.svh` (EV-07): byte-addressable ROM/SRAM model with
+  valid-byte mask and pat loader.
+- `soc_timer_oracle.svh` (EV-08): cycle-oriented Timer oracle modeling enable
+  edges, MODE reload (0=0xffffffff, 1=LOAD_COUNT), counting, mask/raw/status/
+  summary, per-channel/global clear, reset, APB write-after-edge ordering and
+  same-cycle event-over-clear priority.`apb_write()`/`apb_read()` queue/observe
+  transfers; `tick()` advances one pclk edge. Verified by
+  `soc_timer_oracle_selftest` and exercised against Timer RTL by
+  `soc_timer_apb_bench_test`.
+
 ### 2.6 RAL (`env/ral/`)
 
-- `timer_reg_block`: 4 timer channels × 5 regs (0x14 stride) + global regs
-  (0x9c? see RTL: summary 0xa0, clear-all 0xa4, raw 0xa8). Map base 0, absolute
-  addresses = 0x10011000 + offset (matches APB monitor's full paddr).
+- `timer_reg_block`: 4 timer channels x 5 regs (0x14 stride) + global regs
+  (summary 0xa0, clear-all 0xa4, raw 0xa8). Map uses absolute addresses
+  `0x1001_1000 + offset`.
 - `apb_reg_adapter`: `bus2reg` fills kind/addr/data/status from `apb_item`.
-- `uvm_reg_predictor #(apb_item)` connected to `apb_agt.mon.ap`; updates mirror
-  passively (no active bus master). Verified: `t1_load` mirror = 0x12c after smoke.
+- `uvm_reg_predictor #(apb_item)` connected to `apb_agt.mon.ap`, updating
+  mirrors passively (no active bus master).
 
-### 2.7 Scoreboard / Coverage / Virtual Sequencer
+EV-08 RAL model is field-accurate to `timer.v`: LOAD_COUNT 32-bit RW reset 0;
+CURRENT_VALUE 32-bit RO volatile reset `0xffffffff`; CTRL fields EN/MODE/
+INT_MASK bits [2:0] RW reset 0 (reserved bits masked); INT_CLEAR RO volatile
+reset 0/read returns 0 (side-effect documented); INT_STATUS RO volatile reset 0;
+global summary/raw (4-bit RO volatile) and CLEAR_ALL (RO volatile). Map uses
+absolute addresses, auto-predict disabled, passive `uvm_reg_predictor` updates
+mirrors from observed APB traffic.
+
+### 2.7 Coverage / Virtual Sequencer
 
 - `soc_coverage_collector` classes: `axi_cov`, `apb_cov`, `cross_cov`, `soc_func_cov`.
+- EV-09 adds `cg_plic` (sources 18..21 x timer_irq/PLIC me/claim/complete,
+  pending/enable/active/priority-above-threshold states) sampled from `irq_item`
+  PLIC snapshots alongside `cg_irq`.
 - `soc_virtual_sequencer`: holds `cfg`, `reset_sqr`; extension points for
   future active `axi_sqr`/`apb_sqr`/`irq_sqr`.
 
+Coverage accuracy gaps (finer bins/activation evidence/merge policy) remain
+tracked by EV-11.
+
 ### 2.8 Tests (`03_Testcase/`)
 
-| Test class | Directory | Description |
-|---|---|---|
-| `soc_smoke_test` | `smoke_test/` | Reset + firmware PASS + basic activity |
-| `soc_bus_test` | `bus_test/` | AXI + APB + timer register accesses |
-| `soc_memory_test` | `memory_test/` | SRAM access via firmware + AXI check |
-| `soc_interrupt_test` | `interrupt_test/` | Timer→PLIC→CPU IRQ path |
-| `soc_reset_test` | `reset_test/` | Extended reset + quiet output + boot |
-| `soc_dma_test` | `dma_test/` | Placeholder (no DMA) |
-| `soc_power_test` | `power_test/` | Placeholder (no low power) |
-| `soc_stress_test` | `stress_test/` | Placeholder extended smoke |
+| Test class | Directory | Description | Status |
+|---|---|---|---|
+| `soc_smoke_test` | `smoke_test/` | Reset + firmware PASS + basic activity | Implemented |
+| `soc_bus_test` | `bus_test/` | Firmware scenario 2 timer polling + AXI/APB activity/read-back | Implemented |
+| `soc_memory_test` | `memory_test/` | Firmware scenario 1 uncached SRAM R/W + byte model data check | Implemented |
+| `soc_interrupt_test` | `interrupt_test/` | Firmware scenario 3 timer0 -> PLIC source 18 -> CPU IRQ path | Implemented |
+| `soc_plic_sources_test` | `interrupt_test/` | Firmware scenario 6: PLIC sources 18..21 threshold/enable masking, pending, priority claim/complete order, unmask delivery | Implemented |
+| `soc_reset_test` | `reset_test/` | Initial reset quiet check + mid-traffic reset (epoch=2) with in-flight cancellation + restart PASS | Implemented |
+| `soc_error_response_test` | `bus_test/` | Firmware scenario 4 ERR-region load; expected SLVERR + load-fault trap recovery | Implemented |
+| `soc_env_selftest` | `env_selftest/` | EV-03 typed cfg/VIF isolation + item copy/compare/clone selftest + smoke flow | Implemented (not DUT coverage) |
+| `soc_protocol_selftest` | `env_selftest/` | EV-04 AXI/APB monitor+SVA positive/negative matrix via alternate VIFs and scoped report catcher | Implemented (not DUT coverage) |
+| `soc_completion_selftest` | `env_selftest/` | EV-06 synthetic completion protocol selftest (format/testid/epoch/duplicate/conflict/PASS/FAIL/old-magic ignore) | Implemented (not DUT coverage) |
+| `soc_memory_selftest` | `env_selftest/` | EV-07 byte-addressable memory model selftest (pat/WSTRB/lane/burst/mask/fault injection/ERR policy) | Implemented (not DUT coverage) |
+| `soc_timer_oracle_selftest` | `env_selftest/` | EV-08 Timer oracle selftest (enable/mode/count/mask/clear/priority/load0-max/fault detection) | Implemented (not DUT coverage) |
+| `soc_bridge_selftest` | `env_selftest/` | EV-09 bridge checker synthetic positive/negative fault-injection matrix | Implemented (not DUT coverage) |
+| `soc_fw_fail_test` | `env_selftest/` | EV-06 firmware scenario 5 deliberate FAIL path ends promptly with FAIL completion | Implemented |
+| `soc_timer_apb_bench_test` | `ip_bench/` | EV-10 standalone active APB Timer bench + RAL predictor mirror check | Implemented |
+| `soc_sram_axi_bench_test` | `ip_bench/` | EV-10 standalone active AXI SRAM bench (single beat/IDs/decoupling/burst) + monitor/scoreboard | Implemented |
+| `soc_rom_axi_bench_test` | `ip_bench/` | EV-10 standalone active AXI ROM bench (pattern read + write-ignored check) | Implemented |
+| `soc_bridge_bench_test` | `ip_bench/` | EV-10 AXI->AHB->APB->Timer bridge/subsystem bench via `bridge_bench_harness` (active AXI + passive APB/RAL) | Implemented |
+| `soc_dma_test` | `dma_test/` | Placeholder (no DMA) | NOT_IMPLEMENTED |
+| `soc_power_test` | `power_test/` | Placeholder (no low power) | NOT_IMPLEMENTED |
+| `soc_stress_test` | `stress_test/` | Placeholder extended smoke | NOT_IMPLEMENTED / extended_smoke |
+
+Machine-readable test metadata lives in `05_Verification/06_Testplan/test_manifest.json`
+(test_id, class, scope, implemented/status, firmware, parameters, seeds,
+timeout, expected_checks, coverage_goals). Existing directed/bench/selftest
+tests have firmware profile + scenario parameters; DMA/power/stress remain
+marked NOT_IMPLEMENTED/placeholder. Full manifest gating/CI automation is EV-12.
 
 ### 2.9 Assertions (`04_Assertion/`)
 
-| File | Key checks |
+| File | Checks (EV-04 update) |
 |---|---|
-| `axi_assertion/axi_protocol_assertions.sv` | AR/AW/W/B/R payload stability while valid&&!ready; known VALIDs |
-| `apb_assertion/apb_protocol_assertions.sv` | SETUP→ACCESS; penable implies psel; addr/pwdata stable; known controls/data |
-| `reset_assertion/reset_assertions.sv` | timer_irq/xx_intc_vld idle in reset; AXI known after release |
-| `soc_assertion/soc_assertions.sv` | xx_intc_vld mapping == timer_irq; timer_irq[0] → PLIC me_int |
+| `axi_assertion/axi_protocol_assertions.sv` | VALID-qualified payload knownness (X/Z) on AR/AW/W/B/R; full payload stability under VALID&&!READY including ID/STRB/WID; no over-strong WLAST->WVALID rule |
+| `apb_assertion/apb_protocol_assertions.sv` | All checks gated by PSEL2 (shared PENABLE with PSEL=0 for other slots ignored); SETUP->ACCESS; ACCESS one-cycle; payload stable to ACCESS; known controls/data |
+| `reset_assertion/reset_assertions.sv` | timer_irq/xx_intc_vld idle in reset; AXI valid known after reset release |
+| `soc_assertion/soc_assertions.sv` | Fixed wiring mapping xx_intc_vld[5:2] == timer_irq and zero other bits. The old unconditional fixed-window timer_irq[0] -> PLIC me_int property was removed (PLIC delivery is config-dependent; config-aware checks are in irq_monitor with PLIC probes). |
+
+EV-04 selftest uses alternate interfaces and a scoped `uvm_report_catcher`
+(`soc_protocol_selftest`) to verify exact expected report ID/count per scenario
+without globally suppressing UVM_ERROR/UVM_FATAL. Any unexpected error fails
+the test normally.
 
 ## 3. Build & Run
 
 ```bash
-# 1) Firmware (once, or after editing sw/test_min.c)
+# 0) Environment check and optional local config
+source 06_Tools_and_Scripts/config/env.sh        # optional, copy from env.example.sh
+./06_Tools_and_Scripts/check_env.sh
+
+# 1) Firmware -> sw/build/test_min.elf + inst.pat + data.pat + firmware_manifest.json
 make -C sw
 
-# 2) Compile UVM env (VCS-MX O-2018.09-1)
-./06_Tools_and_Scripts/compile/compile.sh           # COV=1 for code coverage
+# 2) UVM env compile (manifest-based ensure; skips if fresh)
+./06_Tools_and_Scripts/compile/compile.sh          # ensure (default)
+# ./06_Tools_and_Scripts/compile/compile.sh force  # force rebuild
+# COV=1 ./06_Tools_and_Scripts/compile/compile.sh force  # code coverage build
+./06_Tools_and_Scripts/compile/compile.sh check    # exit 0 only if fresh
 
-# 3) Run one test
+# 3) Run one test (ensures firmware/build; writes unique run workspace)
 ./06_Tools_and_Scripts/simulation/run_test.sh soc_smoke_test 1
+# Per-run artifacts: 05_Verification/work/runs/<run_id>/{log,result.json}
+# Canonical log:     05_Verification/work/logs/<test>_seed<seed>.log
+# Runner wall-clock timeout: SIM_TIMEOUT_SEC (default 300s)
 
-# 4) Regression
+# 4) Regression suites
 python3 06_Tools_and_Scripts/regression/regress.py --suite soc --seeds 1
+python3 06_Tools_and_Scripts/regression/regress.py --suite env_selftest --seeds 1
+python3 06_Tools_and_Scripts/regression/regress.py --suite ip_bench --seeds 1
 
 # 5) Coverage report (urg)
 ./06_Tools_and_Scripts/coverage/gen_coverage_report.sh
@@ -149,29 +285,139 @@ python3 06_Tools_and_Scripts/regression/regress.py --suite soc --seeds 1
 verdi -dbdir 05_Verification/work/simv_uvm.daidir -ssf 05_Verification/work/wave.fsdb &
 ```
 
-## 4. File Map (UVM env)
+EV-05 lifecycle notes:
+- `reset_monitor` broadcasts RESET_ASSERT/RESET_RELEASE with TB epoch; scoreboard
+  clears RAL/ref-model/completion on assert while preserving historical
+  counters/errors/coverage.
+- `soc_reset_test` performs initial reset + mid-traffic reset while firmware/APB
+  traffic is in flight; AXI/APB pending transactions are canceled and reboot
+  must pass again.
+- Firmware `__exit`/`__fail` now park in a self-loop (failure path no longer
+  falls through into success/vector-table; trap handler aligned for mtvec).
+- Base test performs bounded drain (`drain_quiet_cycles`/`max_drain_cycles`)
+  before dropping objection and prints `[TEST_COMPLETE]` in report_phase.
+- `tb_top` contains a simulation-time watchdog (`+MAX_SIM_NS`, default 20ms)
+  and `run_test.sh` enforces a wall-clock timeout (`SIM_TIMEOUT_SEC`).
+
+Build notes:
+- `compile.sh` default is `ensure`: it requests firmware build/check, then
+  compares current RTL/UVM/headers/nested filelists, macros, VCS version,
+  compile/coverage options and firmware manifest identity against
+  `05_Verification/work/build_manifest.json`. Missing/stale inputs trigger a
+  rebuild; compile failure removes the manifest and `simv_uvm` so nothing stale
+  is reused.
+- `sw/Makefile` generates ELF, `inst.pat`, `data.pat` and
+  `firmware_manifest.json` as one validated group. Deleting any output triggers
+  full regeneration (no `touch` placeholder).
+- `run_test.sh` calls `compile.sh` ensure by default (`ENSURE_BUILD=0` disables),
+  deletes stale logs before each run, acquires a per test/seed lock, and writes
+  a unique `work/runs/<run_id>/result.json`. Concurrent duplicate runs fall
+  back to unique log/cm_name paths so logs/VDB test data are not overwritten.
+
+## 4. File Map (UVM env / tools)
 
 | Path | Contents |
 |---|---|
-| `01_UVM_Environment/common/` | `soc_defs.svh`, `soc_if.sv`, `soc_shared_state.svh`, `soc_uvm_pkg.sv` |
-| `01_UVM_Environment/agent/` | `axi_agent/`, `apb_agent/`, `irq_agent/`, `reset_agent/` |
-| `01_UVM_Environment/env/` | `soc_env_cfg.svh`, `soc_env.svh`, `soc_base_test.svh`, `ral/` |
-| `01_UVM_Environment/scoreboard/` | `soc_scoreboard.svh` |
-| `01_UVM_Environment/reference_model/` | `soc_ref_model.svh`, `dpi/soc_dpi_model.c` |
+| `01_UVM_Environment/common/` | `soc_defs.svh`, `soc_if.sv`, `soc_agent_cfgs.svh`, `soc_shared_state.svh`, `soc_uvm_pkg.sv` |
+| `01_UVM_Environment/agent/` | `axi_agent/` (+`axi_driver`), `apb_agent/` (+`apb_driver`), `irq_agent/` (source/edge/epoch/PLIC context), `reset_agent/` (+`reset_monitor`), `status_agent/` (`status_monitor` mailbox completion); active drivers only for IP benches |
+| `01_UVM_Environment/env/` | `soc_env_cfg.svh`, `soc_env.svh`, `soc_base_test.svh`, `ral/timer_reg_block.svh`, `ral/apb_reg_adapter.svh` |
+| `01_UVM_Environment/scoreboard/` | `soc_scoreboard.svh`, `soc_bridge_checker.svh` |
+| `01_UVM_Environment/reference_model/` | `soc_ref_model.svh`, `soc_memory_model.svh`, `soc_timer_oracle.svh`, `dpi/soc_dpi_model.c` |
 | `01_UVM_Environment/virtual_sequencer/` | `soc_virtual_sequencer.svh` |
 | `01_UVM_Environment/tb/` | `tb_top.sv` |
 | `02_Sequence/` | `soc_virtual_sequence/`, `bus_sequence/`, `memory_sequence/`, `interrupt_sequence/`, `dma_sequence/` |
-| `03_Testcase/` | 8 test directories |
+| `03_Testcase/` | directed tests (smoke/bus/memory/interrupt/reset/error/dma/power/stress) + `env_selftest/` (7 selftests/fail-path) + `ip_bench/` (4 active benches) |
+| `01_UVM_Environment/tb/tb_top.sv` | Main SoC TB + mailbox cfg/epoch backdoor + PLIC context probes + alt selftest interfaces + independent IP bench harnesses (Timer APB, SRAM AXI, ROM AXI, bridge/subsystem via `bridge_bench_harness.sv`) controlled by `ip_ctrl_if.rst_n` |
+| `06_Testplan/test_manifest.json` | Machine-readable test metadata skeleton (EV-12) |
 | `04_Assertion/` | 4 SVA directories |
 | `05_Coverage/` | `functional_coverage/`, `protocol_coverage/`, `cross_coverage/`, `coverage_plan.md`, `coverage_report/` |
+| `06_Tools_and_Scripts/compile/compile.sh` | Manifest-aware VCS build entry |
+| `06_Tools_and_Scripts/simulation/run_test.sh` | Isolated run wrapper, result.json writer |
+| `06_Tools_and_Scripts/python/build_manifest.py` | Firmware/build manifest generation and freshness checks |
+| `06_Tools_and_Scripts/python/parse_logs.py` | Reliable log PASS/FAIL parser (issue #1) |
+| `06_Tools_and_Scripts/python/run_result.py` | Per-run result.json record |
+| `06_Tools_and_Scripts/check_env.sh` | Tool/platform check |
+| `06_Tools_and_Scripts/config/env.example.sh` | Site config example (no credentials) |
 
 ## 5. Extension Points
 
-1. Add active AXI/APB agents (driver + sequencer) when external bus master
-   ports are added to `soc_top`; hook them into `soc_virtual_sequencer`.
+1. Active AXI/APB agents/drivers belong in independent IP/subsystem benches
+   (EV-10), not connected as a second driver on DUT-driven SoC nets; hook into
+   `soc_virtual_sequencer` only where a legal active master port exists.
 2. Replace backdoor firmware loading with host DMA / JTAG firmware download
    agent when available.
-3. Replace SV timer shadow with a cycle-accurate reference model (SV or DPI-C)
-   for timer counter/status/PLIC prediction.
+3. EV-07/08/09 delivered memory model, Timer oracle and bridge checker; next
+   extensions are randomized/longer scenarios and broader internal PLIC/APB
+   slaves.
 4. Add DMA/power tests when `04_RTL/dma` / `04_RTL/low_power` are implemented;
-   update `Verification_Plan` and `coverage_plan`.
+   keep them out of pass regression until then.
+
+## 6. Current Implementation Gaps (Issue #2 EV Tracking)
+
+Completed in first batch baseline:
+- EV-00: requirements/protocol/scope contract document.
+- EV-01 baseline: reliable PASS/FAIL (issue #1), unique run_id/workspace/result.json,
+  exact command/build/firmware hashes/seed, pending transaction check fields.
+- EV-02: build/firmware manifests, ensure_build, grouped firmware generation,
+  check_env/config example, parallel log/cm_name isolation.
+- EV-03: typed per-agent cfg, explicit VIF binding, active-mode fatal checks,
+  race-free negedge reset driver clocking, deep-copy item fields + selftest.
+- EV-12 skeleton: `test_manifest.json` (full suite/CI gating still open).
+
+Completed in second batch:
+- EV-04: per-ID AXI monitor, APB monitor error checking, enhanced AXI/APB SVA,
+  positive/negative `soc_protocol_selftest` matrix with scoped report catcher.
+- EV-05: reset monitor/event/epoch broadcast + RAL/ref-model/completion reset,
+  mid-traffic reset test, race-free driver, firmware park loops, bounded drain,
+  `[TEST_COMPLETE]` record, simulation-time watchdog and runner wall-clock timeout.
+- EV-10: active AXI/APB driver+sequencer only in IP benches; standalone
+  Timer APB, SRAM AXI, ROM AXI and bridge/subsystem (`axi2ahb->ahb->ahb2apb->
+  apb_bridge->timer`) benches pass; templates fixed (`sram_rw_axi_seq`
+  16-byte lane/WSTRB + burst sequence, `apb_timer_cfg_seq` readback).
+
+Completed in third batch:
+- EV-06: APB PS3 completion mailbox (`04_RTL/peripheral/soc_mailbox.v`,
+  0x1001_6000: +0x00 completion, +0x04 cfg, +0x08 seed) driven by `tb_top`
+  plusargs `SW_TEST_ID/SW_SCENARIO/SW_SEED`; firmware reads cfg and writes
+  `[magic C][test_id][epoch][status 5A/A5][version 1]` in crt0 `__exit`/`__fail`;
+  `soc_status_monitor` validates format/test_id/epoch/duplicate/conflict and
+  ignores old WB magic data writes; FAIL path ends promptly; firmware scenarios
+  0..6 (full/memory/timer/timer IRQ/error response/FAIL/PLIC all sources);
+  independent test parameters in manifest; selftests `soc_completion_selftest`,
+  `soc_fw_fail_test`.
+- EV-07: byte-addressable memory model (`soc_memory_model`) with valid-byte mask,
+  pat parser, burst/WSTRB/lane/address handling, ROM read-only check, ERR SLVERR
+  policy, scoreboard `SB_MEM`; firmware disables D-cache around uncached SRAM
+  writes so real AXI SRAM writes occur; `soc_memory_selftest` positive+negative
+  fault-injection matrix; SRAM IP bench checks model byte counts.
+- EV-08: accurate Timer RAL fields/reset/volatile with passive predictor only;
+  `soc_timer_oracle` cycle model; `soc_timer_oracle_selftest`; expanded Timer
+  APB bench covers 4 channels, reset/RO/reserved writes, load=0/1/max, mode0/1,
+  enable, mask/unmask, per-channel/global clear, clear-under-continuous-event
+  and running reset.
+- EV-09: IRQ monitor emits source/edge/time/epoch/PLIC snapshot and emits
+  claim/complete events; PLIC probes (pending/enable/active/priority/threshold/
+  claim/complete for sources 18..21) drive config-aware checks and `cg_plic`;
+  unconditional fixed-window PLIC assertion removed; firmware scenario 6 +
+  `soc_plic_sources_test` cover threshold/enable mask, pending retention,
+  priority claim/complete order 18..21; `soc_bridge_checker` correlates AXI
+  timer window <-> APB timer slot in SoC env and bridge bench; `soc_bridge_selftest`
+  injects addr/dir/data/lane/resp/epoch/count faults.
+
+PLIC observability limitations (REQ-IRQ-004): PLIC is internal to the C910 CPU
+subsystem; the TB probes only timer sources 18..21, hart0 M-mode arbitration
+context (threshold/priority/enable), and claim/complete pulse/active/pending
+state from RTL nets. Non-timer sources, S-mode contexts, other harts and
+internal PLIC bus transactions are not observed; claims/completes are inferred
+from internal event pulses with a small settle window, and firmware scenario 6
+independently checks PLIC_PENDING/claim-ID/order through software-visible
+registers. These probes are passive observation-only and not DUT drivers.
+
+Remaining gaps:
+
+| Gap | EV task |
+|---|---|
+| Coverage bins/traceability/SVA activation/merge policy refinement | EV-11 |
+| Full machine-readable suite/manifest gating, CI scripts; placeholder lint not gated | EV-12 |
+| Remaining teaching exercise corrections and evidence distinctions | EV-13 |
+| Waiver/signoff evidence policy and RTL dependency tracking | EV-14 |

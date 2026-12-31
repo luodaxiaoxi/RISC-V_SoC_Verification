@@ -1,5 +1,9 @@
 # Verification Strategy — Minimal C910 SoC
 
+Requirement IDs and the protocol/scope contract are defined in
+`Verification_Requirements.md`; Issue #2 EV tasks in
+`Verification_Environment_Spec.md` Section 6 track implementation gaps.
+
 ## 1. Goals
 
 1. Verify the minimal SoC integration end-to-end with an industry-standard
@@ -19,9 +23,9 @@
 | Bus agents | Passive AXI monitor (CPU BIU), passive APB monitor (bridge→timer), passive IRQ monitor |
 | Reset agent | Active reset driver + sequencer (`clk_rst_if`) |
 | Stimulus generation | C firmware images (`inst.pat` / `data.pat`) loaded by backdoor into ROM/SRAM at t=0; virtual sequences control reset and checks |
-| Checking | UVM scoreboard (address legality, APB read-back, IRQ/activity counts) + SVA assertions + firmware self-check (PASS/FAIL magic) |
-| Reference model | SV timer shadow model + DPI-C helper functions (address region decode, PLIC IRQ ID mapping) |
-| Register model | UVM RAL (`timer_reg_block`) with passive `uvm_reg_predictor` driven by APB monitor |
+| Checking | UVM scoreboard (address/response policy, APB read-back, IRQ/activity counts, byte-addressable memory model, ERR SLVERR policy) + completion mailbox `soc_status_monitor` + config-aware PLIC IRQ monitor + AXI<->APB `soc_bridge_checker` + SVA assertions + firmware self-check |
+| Reference model | `soc_memory_model` (bytes/valid mask/WSTRB/lane/burst/pat), `soc_timer_oracle` (cycle-oriented timer), `soc_ref_model` timer shadow + DPI-C helpers (address region decode, PLIC IRQ ID mapping) |
+| Register model | Accurate UVM RAL (`timer_reg_block`: fields/reset/volatile/RO) with passive `uvm_reg_predictor` driven by APB monitor (no auto-predict) |
 | Coverage | Covergroups: AXI protocol, APB protocol, bus/region cross, functional scenario + SVA |
 | Regression | Python regression runner (`06_Tools_and_Scripts/regression/regress.py`) + log parser + urg coverage |
 | Signoff | Coverage closure + bug closure + waiver tracking templates in `08_Analysis_and_Signoff/` |
@@ -30,9 +34,9 @@
 
 | Level | Description | In this project |
 |---|---|---|
-| L0 Block/Unit | Timer, bridges | Covered indirectly via APB/AXI monitors and SVA; unit-level testbenches can be added later |
+| L0 Block/Unit | Timer, bridges, memories | Standalone active IP benches (Timer APB, SRAM AXI, ROM AXI, bridge subsystem) + oracle/memory selftests |
 | L1 Subsystem | `cpu_sub_system_axi` + interconnect + memory + timer | Covered by firmware-driven UVM tests |
-| L2 SoC | `soc_top` full integration | Covered by all 8 UVM tests |
+| L2 SoC | `soc_top` full integration | Covered by directed SoC tests (smoke/bus/memory/interrupt/PLIC-sources/reset/error + DMA/power/stress placeholders) |
 | L3 System | multi-SoC / UPF | Out of scope |
 
 ## 4. Stimulus Strategy
@@ -42,15 +46,21 @@
   - `inst.pat` (`.text`/`.rodata`, linked at ROM 0x0)
   - `data.pat` (`.data`/`.bss`, linked at SRAM 0x40000)
 - `tb_top.sv` loads both images via backdoor at time 0.
-- `sw/test_min.c` performs:
-  1. SRAM write/read patterns
-  2. APB timer polling (load/ctrl/current/raw status/clear)
-  3. Timer interrupt → PLIC source 18 → machine external interrupt handler (ID check)
-  4. Normal return → crt0 `__exit` writes `0x444333222` to WB data → UVM detects PASS
-     (failure jumps to `__fail` → `0x2382348720`).
+- `sw/test_min.c` is parameterized at runtime by the PS3 mailbox config
+  (`{test_id, epoch, scenario, 0xA5}` and seed) and supports scenarios:
+  0 full (memory+timer poll+timer IRQ), 1 memory only (D-cache disabled around
+  SRAM writes so real AXI SRAM writes occur), 2 timer polling only, 3 timer
+  interrupt/PLIC path only, 4 ERR-region load expecting SLVERR and handling
+  C910 asynchronous load-bus-error exception, 5 deliberate FAIL path, 6 PLIC
+  sources 18..21 threshold/enable mask/pending/claim/complete order.
+- Normal return → crt0 `__exit` writes completion record to mailbox PS3
+  (`0x1001_6000+0x00`: magic C/test_id/epoch/status 5A/version 1); failure
+  jumps to `__fail` (status A5) and both paths park in self-loops; the old WB
+  magic is not used for completion detection.
 
 ### 4.2 UVM virtual sequences
-- `soc_base_vseq`: reset, wait firmware done (via `status_if`), wait cycles
+- `soc_base_vseq`: reset, wait firmware completion via `soc_shared_state`
+  (set by `soc_status_monitor` from mailbox AXI writes), wait cycles
 - `soc_smoke_vseq`: reset → wait firmware PASS
 - `soc_reset_vseq`: extended reset hold + quiet output check + boot
 - `soc_interrupt_vseq`: reset → wait PASS → assert IRQ counters non-zero
@@ -61,23 +71,37 @@
 
 ## 5. Checking Strategy
 
-1. **Firmware self-check (end-to-end result)**
-   - C910 writeback data snooped by `tb_top` into `status_if`; virtual sequence waits
-     for `pass_detect`/`fail_detect`.
-   - Timeout handled by `max_fw_cycles` (200k default).
+1. **Firmware completion protocol (EV-06)**
+   - Firmware writes a 32-bit completion record to the dedicated APB PS3
+     mailbox; `soc_status_monitor` checks magic/version/status/test_id/epoch/
+     uniqueness, rejects malformed/wrong-test/stale-epoch/duplicate/conflict
+     records, ends waiting promptly on FAIL, and ignores ordinary SRAM data
+     (including legacy WB magic values).
+   - Completion timeout bounded by `max_fw_cycles`; simulation watchdog and
+     runner wall-clock timeout provide additional bounds.
+   - Independent firmware scenarios are selected via manifest parameters
+     (`sw_scenario`, `sw_test_id`, `sw_seed`) and run under dedicated tests.
 2. **Protocol assertions (SVA)**
-   - AXI: valid/payload stability while waiting for ready, known VALID signals
-   - APB: setup→access, penable implies psel, address/data stability, known data
+   - AXI: full payload knownness/stability, valid/ready handshake rules
+   - APB: psel-gated setup→access, one-cycle access, payload stability, knownness
    - Reset: IRQ idle while reset asserted, AXI known after release
-   - SoC: `xx_intc_vld[5:2] == timer_irq`, `timer_irq[0]` eventually reaches PLIC me_int
-3. **Scoreboard checks**
+   - SoC: fixed wiring mapping `xx_intc_vld[5:2] == timer_irq` only; the old
+     unconditional fixed-window PLIC propagation assertion was removed because
+     delivery depends on runtime PLIC configuration. Config-aware PLIC checks
+     run in `irq_monitor` using passive internal probes (enable/priority/
+     threshold/pending/in-service/claim/complete for sources 18..21).
+3. **Scoreboard/checker checks**
    - Every AXI transaction region-classified (DPI-C) and checked against address map
-   - No access to ERR region / unmapped addresses in normal tests
-   - AXI response OKAY, legal burst type, beat count == len+1
+   - ERR-region policy: allowed only in negative tests and must observe SLVERR;
+     unexpected OKAY fails (`soc_error_response_test`)
+   - ROM/SRAM data correctness via byte-addressable `soc_memory_model` with
+     valid-byte mask, WSTRB/lane/SIZE/burst address mapping and `SB_MEM` faults
    - APB accesses must target timer window; timer load/ctrl read-back compared with
-     reference model shadow
+     reference model shadow; Timer RAL passive predictor mirrors observed traffic
+   - `soc_bridge_checker` correlates AXI timer-window and APB timer-slot
+     transactions (address/direction/data/lane/WSTRB/response/epoch/count)
    - Per-test expected activity flags: AXI, APB, timer ops, SRAM access, timer IRQ,
-     PLIC IRQ
+     PLIC IRQ, PLIC all-source claim/complete, ERR SLVERR
 4. **RAL prediction**
    - Passive predictor updates `timer_reg_block` mirrors from observed APB writes;
      reported in `[RAL]` log line at end of test (e.g. `t1_load=0x12c`).
@@ -96,21 +120,28 @@
 
 ## 7. Regression Strategy
 
-- Test list per suite (`smoke`, `module`, `soc`, `stress`) defined in `regress.py`.
+- Test suites defined in `regress.py`: `smoke`, `module`, `soc`, `stress`,
+  `env_selftest` (environment/checker selftests + fw fail path), `ip_bench`
+  (standalone active benches).
 - Seeds passed via `--seeds`; each run uses `-cm_name <test>_seed<seed>` so
   functional coverage accumulates per test in `simv_uvm.vdb`.
 - Logs copied to `07_Regression_Result/<suite>/`; summary written to
   `07_Regression_Result/regression_summary/`.
-- Gate criteria for regression PASS: `UVM_ERROR == 0`, `UVM_FATAL == 0`,
-  firmware PASS magic observed, all SVA green.
+- Gate criteria for regression PASS (issue #1 reliable result protocol):
+  simulator exit code 0, fresh valid log, unique Test Completion marker,
+  final UVM `UVM_ERROR == 0` and `UVM_FATAL == 0`, required scoreboard/checker
+  completion, no fatal/timeout signature, and no pending/empty suite.
+- 当前固件完成判据：PS3 mailbox 完成记录通过 status monitor 校验（不再使用
+  WB magic），FAIL 完成路径不被判 PASS。
 
 ## 8. Signoff Criteria (for this phase)
 
 | Criterion | Target | Current |
 |---|---|---|
-| Directed tests pass | 8/8 (including placeholders) | 8/8 PASS |
-| SVA failures | 0 | 0 |
+| Implemented directed tests pass | All implemented suites pass | soc 10/10, env_selftest 7/7, ip_bench 4/4 (single seed) |
+| Placeholder tests | Tracked as NOT_IMPLEMENTED | dma / power / stress placeholders |
+| SVA failures | 0 | 0 (activation evidence still EV-11) |
 | UVM_ERROR/FATAL | 0 | 0 |
-| Functional coverage | Tracked, closure plan exists | 63.64% (single seed) |
-| Test plan coverage | All implemented items mapped | Done |
-| Bug closure | All found bugs fixed/waived | 1 issue fixed (arready probe) |
+| Functional coverage | Tracked, closure plan exists | updated model includes cg_plic; regenerate report with COV=1 for latest percentage (not closure) |
+| Requirements traceability | Requirement -> stimulus/checker/coverage | EV-00..09 implemented/tested; refinement EV-11 |
+| Bug closure | All found bugs fixed/waived with evidence | arready probe fixed; issue #1 PASS/FAIL fixed; issue #2 EV-06..09 checkers/tests fixed; waiver policy EV-14 |

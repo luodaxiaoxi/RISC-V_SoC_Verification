@@ -697,11 +697,24 @@ apb_bridge x_apb_bridge (
 
 // Unused APB windows
 assign prdata_s1 = 32'h0;
-assign prdata_s3 = 32'h0;
 assign prdata_s4 = 32'h0;
 assign prdata_s5 = 32'h0;
 assign prdata_s6 = 32'h0;
 assign prdata_s7 = 32'h0;
+
+// Completion mailbox @ PS3 0x1001_6000 (0x00 completion / 0x04 cfg / 0x08 seed)
+wire [31:0] mailbox_prdata;
+assign prdata_s3 = mailbox_prdata;
+soc_mailbox x_mailbox (
+  .pclk    (per_clk),
+  .presetn (pad_cpu_rst_b),
+  .psel    (psel_s3),
+  .penable (apb_xx_penable),
+  .pwrite  (apb_xx_pwrite),
+  .paddr   (apb_xx_paddr[15:0]),
+  .pwdata  (apb_xx_pwdata),
+  .prdata  (mailbox_prdata)
+);
 
 // 4-channel APB timer @ 0x1001_1000 (PS2 window 0x1001_1000 - 0x1001_1fff)
 timer x_timer (

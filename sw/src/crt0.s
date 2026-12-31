@@ -136,8 +136,28 @@ __exit:
   addi x2,x0,0x6b
   addi x3,x0,0x7c
   sync
-  li   x3, 0x444333222
-  add x4,x0,x3
+  # write back/clear dirty D-cache so SRAM stores are visible on AXI
+  li   x10, 0x22
+  csrw mcor, x10
+  sync
+  # completion mailbox (APB PS3 @ 0x1001_6000):
+  #   cfg @+0x04 layout {test_id[31:24], epoch[23:16], scenario[15:8], 8'hA5}
+  li   x5, 0x10016000
+  lw   x6, 4(x5)
+  srli x7, x6, 24
+  slli x7, x7, 20
+  srli x8, x6, 16
+  andi x8, x8, 0xff
+  slli x8, x8, 12
+  or   x7, x7, x8
+  li   x9, 0xC00005A1      # magic=0xC, status=PASS(0x5A), ver=1
+  or   x7, x7, x9
+  sync
+  sw   x7, 0(x5)           # completion @+0x00
+  sync
+  .global __exit_park
+__exit_park:
+  j __exit_park
 #
   .global __fail
 __fail:
@@ -145,9 +165,28 @@ __fail:
   addi x1,x0,0x2c
   addi x2,x0,0x3b
   sync
-  li x3,0x2382348720
+  li   x10, 0x22
+  csrw mcor, x10
+  sync
+  li   x5, 0x10016000
+  lw   x6, 4(x5)
+  srli x7, x6, 24
+  slli x7, x7, 20
+  srli x8, x6, 16
+  andi x8, x8, 0xff
+  slli x8, x8, 12
+  or   x7, x7, x8
+  li   x9, 0xC0000A51      # magic=0xC, status=FAIL(0xA5), ver=1
+  or   x7, x7, x9
+  sync
+  sw   x7, 0(x5)
+  sync
+  .global __fail_park
+__fail_park:
+  j __fail_park
 
 .section .text
+.align 2
 __trap_handler:
   j __synchronous_exception
   .align 2

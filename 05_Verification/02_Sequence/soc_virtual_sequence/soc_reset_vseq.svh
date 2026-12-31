@@ -1,5 +1,6 @@
 // ============================================================================
-// Reset virtual sequence: longer reset assertion then wait firmware PASS
+// Reset virtual sequence: initial reset + quiet check, then a mid-traffic reset
+// while firmware boot/APB activity is in flight; finally wait firmware PASS.
 // ============================================================================
 class soc_reset_vseq extends soc_smoke_vseq;
   `uvm_object_utils(soc_reset_vseq)
@@ -9,21 +10,41 @@ class soc_reset_vseq extends soc_smoke_vseq;
     reset_hold_cycles = 40;
   endfunction
 
+  virtual task check_reset_quiet(string tag);
+    repeat (8) @(posedge p_sequencer.cfg.rst_cfg.vif.clk);
+    if (p_sequencer.cfg.irq_cfg.vif.timer_irq !== 4'b0)
+      `uvm_error("RST_VSEQ", {tag, ": timer_irq is not idle during reset"})
+    if (p_sequencer.cfg.axi_cfg.vif.arvalid !== 1'b0)
+      `uvm_error("RST_VSEQ", {tag, ": AXI arvalid is not idle during reset"})
+  endtask
+
   virtual task body();
     bit pass;
-    // check SoC is quiet while reset is asserted
+    int unsigned wait_cycles_left = 50000;
+
+    // 1) initial reset with quiet output check
     fork
-      begin
-        run_reset(reset_hold_cycles);
-      end
-      begin
-        repeat (8) @(posedge p_sequencer.cfg.clk_rst_vif.clk);
-        if (p_sequencer.cfg.irq_vif.timer_irq !== 4'b0)
-          `uvm_error("RST_VSEQ", "timer_irq is not idle during reset")
-        if (p_sequencer.cfg.axi_vif.arvalid !== 1'b0)
-          `uvm_error("RST_VSEQ", "AXI arvalid is not idle during reset")
-      end
+      run_reset(reset_hold_cycles);
+      check_reset_quiet("initial-reset");
     join
+
+    // 2) let firmware generate traffic (boot reads / timer APB accesses)
+    while ((p_sequencer.cfg.state.axi_read_cnt < 5 ||
+            p_sequencer.cfg.state.apb_timer_ops < 1) && wait_cycles_left > 0) begin
+      wait_cycles(1);
+      wait_cycles_left--;
+    end
+    if (wait_cycles_left == 0)
+      `uvm_error("RST_VSEQ", "Timed out waiting for traffic before mid-traffic reset")
+
+    // 3) mid-traffic reset: in-flight AXI/APB transactions are canceled and
+    //    model/RAL/completion state is cleared through reset_monitor broadcast.
+    fork
+      run_reset(12, 0);
+      check_reset_quiet("mid-traffic-reset");
+    join
+
+    // 4) firmware restarts from ROM and must report PASS again
     wait_fw_done(pass);
     wait_cycles(10);
   endtask

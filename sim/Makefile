@@ -11,6 +11,8 @@ WORK := work
 SIMV := $(WORK)/simv_min
 TB   := tb_min.v
 RTL_FL := $(PROJECT_ROOT)/04_RTL/soc_top/soc_min.fl
+BUILD_PY := $(PROJECT_ROOT)/06_Tools_and_Scripts/python/build_manifest.py
+MANIFEST := $(WORK)/build_manifest.json
 
 DUMP ?= off
 ifeq ($(DUMP), on)
@@ -25,16 +27,38 @@ VCS_OPTS := -full64 -sverilog -timescale=1ns/100ps \
 
 FW_DIR ?= $(PROJECT_ROOT)/sw/build
 
+MANIFEST_BASE := --project-root "$(PROJECT_ROOT)" --work-dir "$(WORK)" \
+                 --filelist "$(RTL_FL)" --source "$(abspath $(TB))" \
+                 --vcs "$(VCS)" --vcs-args-string "$(VCS_OPTS)" \
+                 --cov 0 --firmware-dir "$(FW_DIR)" --manifest "$(MANIFEST)" \
+                 --simv-name simv_min
+
 all: $(SIMV)
 
-$(SIMV): $(TB) $(RTL_FL) $(wildcard $(PROJECT_ROOT)/04_RTL/*/*.v)
-	@mkdir -p $(WORK)
-	@cd $(WORK) && $(VCS) $(VCS_OPTS) \
-	  -f $(RTL_FL) \
-	  ../$(TB) \
-	  -o simv_min -l compile.log
+fw:
+	@$(MAKE) -C $(PROJECT_ROOT)/sw --no-print-directory
 
-run: $(SIMV)
+# Always ask the manifest checker; compile only when inputs/options/tool/fw changed.
+.PHONY: FORCE
+FORCE:
+
+$(SIMV): FORCE $(TB) $(RTL_FL)
+	@mkdir -p $(WORK)
+	@if python3 $(BUILD_PY) build-check $(MANIFEST_BASE) >/dev/null 2>&1; then \
+	  echo "[sim] simv_min is up to date"; \
+	else \
+	  echo "[sim] building simv_min..."; \
+	  rm -f "$(MANIFEST)" "$(SIMV)" "$(WORK)/simv_min.daidir/.vcs.timestamp"; \
+	  ( cd $(WORK) && $(VCS) $(VCS_OPTS) -f "$(RTL_FL)" "../$(TB)" \
+	      -o simv_min -l compile.log ) || \
+	    { rm -f "$(MANIFEST)" "$(SIMV)" "$(WORK)/simv_min.daidir/.vcs.timestamp"; echo "[sim] compile FAILED" >&2; exit 1; }; \
+	  [ -x "$(SIMV)" ] || \
+	    { rm -f "$(MANIFEST)" "$(SIMV)" "$(WORK)/simv_min.daidir/.vcs.timestamp"; echo "[sim] simv_min missing" >&2; exit 1; }; \
+	  python3 $(BUILD_PY) build-write $(MANIFEST_BASE) >/dev/null || \
+	    { rm -f "$(MANIFEST)" "$(SIMV)" "$(WORK)/simv_min.daidir/.vcs.timestamp"; echo "[sim] manifest write FAILED" >&2; exit 1; }; \
+	fi
+
+run: fw $(SIMV)
 	@rm -f $(WORK)/run_case.report $(WORK)/run.log
 	@cd $(WORK) && ./simv_min \
 	  +INST_PAT=$(FW_DIR)/inst.pat +DATA_PAT=$(FW_DIR)/data.pat \
@@ -55,4 +79,4 @@ run: $(SIMV)
 clean:
 	rm -rf $(WORK)
 
-.PHONY: all run clean
+.PHONY: all fw run clean

@@ -32,6 +32,8 @@ class soc_func_cov extends uvm_object;
       bins timer = {IRQ_TIMER};
       bins xintc = {IRQ_XINTC_VLD};
       bins plic  = {IRQ_PLIC_ME};
+      bins claim = {IRQ_PLIC_CLAIM};
+      bins complete = {IRQ_PLIC_COMPLETE};
     }
     cp_timer_idx: coverpoint idx iff (kind == IRQ_TIMER) {
       bins t0 = {0};
@@ -41,9 +43,34 @@ class soc_func_cov extends uvm_object;
     }
   endgroup
 
+  // EV-09 PLIC source/config coverage for timer sources 18..21
+  covergroup cg_plic with function sample(irq_kind_e kind, int src_id,
+                                          bit pending, bit enable, bit active,
+                                          bit [4:0] prio, bit [4:0] thresh);
+    option.per_instance = 1;
+    cp_src: coverpoint src_id {
+      bins timer_src[] = {[18:21]};
+    }
+    cp_event: coverpoint kind {
+      bins timer_irq = {IRQ_TIMER};
+      bins plic_me   = {IRQ_PLIC_ME};
+      bins claim     = {IRQ_PLIC_CLAIM};
+      bins complete  = {IRQ_PLIC_COMPLETE};
+    }
+    cp_pending: coverpoint pending { bins clear_ = {0}; bins set_ = {1}; }
+    cp_enable:  coverpoint enable  { bins off = {0}; bins on = {1}; }
+    cp_active:  coverpoint active  { bins idle = {0}; bins inservice = {1}; }
+    cp_prio_above_th: coverpoint (prio > thresh) {
+      bins below_or_equal = {0};
+      bins above = {1};
+    }
+    cx_src_event: cross cp_src, cp_event;
+  endgroup
+
   function new(string name = "soc_func_cov");
     super.new(name);
-    cg_fw  = new();
-    cg_irq = new();
+    cg_fw   = new();
+    cg_irq  = new();
+    cg_plic = new();
   endfunction
 endclass

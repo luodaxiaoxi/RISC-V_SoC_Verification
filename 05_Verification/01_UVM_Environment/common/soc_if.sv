@@ -9,12 +9,29 @@
 interface clk_rst_if;
   logic clk = 1'b0;
   logic rst_n = 1'b0;
+
+  // Drive reset on the non-sampling (negedge) edge to avoid posedge races
+  // with monitor clocking blocks and DUT reset synchronizers.
+  clocking drv_cb @(negedge clk);
+    default output #0;
+    output rst_n;
+  endclocking
+
+  clocking mon_cb @(posedge clk);
+    default input #1step;
+    input rst_n;
+  endclocking
 endinterface
 
 // ----------------------------------------------------------------------------
-// AXI4-Lite/128-bit master interface monitor (CPU BIU)
+// AXI4 128-bit master interface monitor (CPU BIU)
+//   - 40-bit address, 128-bit data, 8-bit ARID/AWID/RID/BID, 16-bit WSTRB
+//   - WID is synthetic: wid_for_axi4 assigns AWID in AW acceptance order
+//     (transaction-ordered W bursts, no AXI3 W interleaving).
+//   - Protocol contract: see 00_Verification_Plan/Verification_Requirements.md
 // ----------------------------------------------------------------------------
 interface axi_if(input logic clk, input logic rst_n);
+  int unsigned  if_id = 0;  // TB instance identity for VIF isolation checks
   logic [39:0]  araddr;
   logic [1:0]   arburst;
   logic [3:0]   arcache;
@@ -91,10 +108,30 @@ interface irq_if(input logic clk, input logic rst_n);
   logic [39:0]  xx_intc_vld;
   logic         plic_core0_me_int;
 
+  // PLIC observable context for timer sources 18..21 (EV-09)
+  logic [3:0]   plic_src_pending;
+  logic [3:0]   plic_src_enable;
+  logic [3:0]   plic_src_active;
+  logic [19:0]  plic_src_prio;       // 4 x 5-bit priority
+  logic [4:0]   plic_threshold_m;
+  logic [3:0]   plic_claim_vld;
+  logic [3:0]   plic_cmplt_vld;
+  logic [9:0]   plic_mclaim_id;
+
   clocking mon_cb @(posedge clk);
     default input #1step;
     input timer_irq, xx_intc_vld, plic_core0_me_int;
+    input plic_src_pending, plic_src_enable, plic_src_active,
+          plic_src_prio, plic_threshold_m, plic_claim_vld,
+          plic_cmplt_vld, plic_mclaim_id;
   endclocking
+endinterface
+
+// ----------------------------------------------------------------------------
+// IP bench control interface (independent from SoC/DUT reset)
+// ----------------------------------------------------------------------------
+interface ip_ctrl_if(input logic clk);
+  logic rst_n = 1'b0;
 endinterface
 
 // ----------------------------------------------------------------------------

@@ -33,6 +33,7 @@ ${PROJECT_ROOT}/04_RTL/memory/axi_rom128.v
 
 // Peripherals
 ${PROJECT_ROOT}/04_RTL/peripheral/timer.v
+${PROJECT_ROOT}/04_RTL/peripheral/soc_mailbox.v
 
 // Interrupt
 ${PROJECT_ROOT}/04_RTL/interrupt/irq_concentrator.v

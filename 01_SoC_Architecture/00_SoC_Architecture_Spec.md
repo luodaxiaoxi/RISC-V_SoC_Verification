@@ -829,13 +829,14 @@ V1.0 的 MMIO 访问策略建议先限定为 Single-beat 访问。
 | --- | --- | --- | --- |
 | APB Peripheral 总窗口 | 0x1000\_0000 | 0x1000\_0000–0x1FFF\_FFFF | Supported |
 | Timer（APB Timer） | 0x1001\_1000 | 0x1001\_1000–0x1001\_1FFF | Supported（复用 `04_RTL/peripheral/timer.v`，APB 桥 PS2 槽位） |
+| Completion Mailbox | 0x1001\_6000 | 0x1001\_6000–0x1001\_6FFF | Supported（`04_RTL/peripheral/soc_mailbox.v`，APB 桥 PS3 槽位；+0x00 完成记录 / +0x04 cfg / +0x08 seed） |
 | UART | - | 早期规划 0x4000\_0000 起 | Not Integrated（当前 RTL 未实例化） |
 | GPIO | - | 早期规划 0x4000\_1000 起 | Not Integrated |
 | Watchdog | - | 早期规划 0x4000\_3000 起 | Not Integrated |
 | DMA\_REG | - | 早期规划 0x4000\_4000 起 | Not Integrated |
 | SYS\_CTRL | - | 早期规划 0x4000\_5000 起 | Not Integrated |
 
-说明：当前 APB 外设统一窗口更新为 `0x1000_0000–0x1FFF_FFFF`（AXI→AHB→APB），仅连接 Timer；Timer 寄存器相对偏移见 `02_IP_Specification/Peripheral/Timer/Timer_IP_Spec.md` 与 `03_Register_Specification/Register_Spec/Timer_V1.0_Register_Form.xlsx`。APB 桥（`apb_bridge.v`）保留 PS1/PS3–PS7 槽位，当前未连接外设（PRDATA 返回 0）。其余外设为早期规划，待后续集成时统一分配地址。
+说明：当前 APB 外设统一窗口更新为 `0x1000_0000–0x1FFF_FFFF`（AXI→AHB→APB），连接 Timer（PS2）和验证用完成记录 mailbox（PS3）；Timer 寄存器相对偏移见 `02_IP_Specification/Peripheral/Timer/Timer_IP_Spec.md` 与 `03_Register_Specification/Register_Spec/Timer_V1.0_Register_Form.xlsx`。Mailbox 由 `tb_top` 通过后门写入 cfg/seed（test_id/epoch/scenario/seed），固件读取配置并在退出/失败时写入 32-bit 完成记录（magic/test_id/epoch/status/version），UVM `soc_status_monitor` 通过 AXI 写事务观测校验。APB 桥（`apb_bridge.v`）保留 PS1/PS4–PS7 槽位，未连接外设（PRDATA 返回 0）。其余外设为早期规划，待后续集成时统一分配地址。
 
 ### 8.6 外设中断
 

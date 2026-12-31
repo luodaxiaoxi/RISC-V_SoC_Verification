@@ -24,11 +24,11 @@ module soc_assertions(
     else `uvm_error("SOC_SVA", $sformatf("xx_intc_vld mapping mismatch: xx_intc_vld=0x%010h timer_irq=0x%0h",
                                          xx_intc_vld, timer_irq))
 
-  // timer1 interrupt must eventually reach the CPU via PLIC
-  property p_timer0_to_plic;
-    $rose(timer_irq[0]) |-> ##[0:100] plic_core0_me_int;
-  endproperty
-  a_timer0_to_plic: assert property (p_timer0_to_plic)
-    else `uvm_error("SOC_SVA", "timer_irq[0] did not propagate to PLIC machine external interrupt")
+  // Timer->PLIC propagation is intentionally NOT checked here with an
+  // unconditional fixed-window assertion: PLIC delivery depends on firmware
+  // configuration (enable bit, priority, threshold, in-service state, CPU
+  // MIE/MEIE and masking). Config-aware checks live in irq_monitor using
+  // probed PLIC context; SVA here only validates the fixed wiring mapping.
+  // See 00_Verification_Plan/Verification_Requirements.md REQ-IRQ-*.
 
 endmodule

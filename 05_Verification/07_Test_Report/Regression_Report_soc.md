@@ -1,3 +1,9 @@
+> **历史报告说明（2026-12-31）**：本报告记录 Issue #2 第二批之前 8 测试 bring-up 基线
+> （旧 WB magic 完成检测 / 旧覆盖率 63.64%）。EV-06..09 完成后当前流程已改为 PS3 mailbox
+> 完成协议、字节内存模型、Timer oracle/精确 RAL、PLIC 配置感知检查与 bridge checker，
+> 最新回归基线为 soc 10/10、env_selftest 7/7、ip_bench 4/4（见根目录 README 与
+> `05_Verification/00_Verification_Plan/Verification_Environment_Spec.md`）。
+
 # SoC Regression Report — suite=soc
 
 | Field | Value |

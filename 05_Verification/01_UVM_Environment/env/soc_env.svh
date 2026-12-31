@@ -14,6 +14,9 @@ class soc_env extends uvm_env;
   soc_scoreboard           sb;
   soc_coverage_collector   cov;
   soc_ref_model            ref_model;
+  soc_memory_model         mem_model;
+  soc_status_monitor       status_mon;
+  soc_bridge_checker       brg_chk;
 
   timer_reg_block          regmodel;
   apb_reg_adapter          reg_adapter;
@@ -29,6 +32,21 @@ class soc_env extends uvm_env;
     super.build_phase(phase);
     if (!uvm_config_db#(soc_env_cfg)::get(this, "", "cfg", cfg))
       `uvm_fatal("SOC_ENV", "soc_env_cfg not found in config_db")
+    if (cfg == null)
+      `uvm_fatal("SOC_ENV", "soc_env_cfg is null")
+    if (cfg.axi_cfg == null || cfg.apb_cfg == null ||
+        cfg.irq_cfg == null || cfg.rst_cfg == null)
+      `uvm_fatal("SOC_ENV", "typed per-agent cfg is null in soc_env_cfg")
+    cfg.axi_cfg.state = cfg.state;
+    cfg.apb_cfg.state = cfg.state;
+    cfg.irq_cfg.state = cfg.state;
+    cfg.rst_cfg.state = cfg.state;
+
+    // Pass typed per-agent cfg along explicit child component paths.
+    uvm_config_db#(axi_agent_cfg)::set(this, "axi_agt", "cfg", cfg.axi_cfg);
+    uvm_config_db#(apb_agent_cfg)::set(this, "apb_agt", "cfg", cfg.apb_cfg);
+    uvm_config_db#(irq_agent_cfg)::set(this, "irq_agt", "cfg", cfg.irq_cfg);
+    uvm_config_db#(reset_agent_cfg)::set(this, "rst_agt", "cfg", cfg.rst_cfg);
 
     axi_agt = axi_agent::type_id::create("axi_agt", this);
     apb_agt = apb_agent::type_id::create("apb_agt", this);
@@ -37,8 +55,13 @@ class soc_env extends uvm_env;
 
     sb  = soc_scoreboard::type_id::create("sb", this);
     cov = soc_coverage_collector::type_id::create("cov", this);
+    status_mon = soc_status_monitor::type_id::create("status_mon", this);
+    brg_chk = soc_bridge_checker::type_id::create("brg_chk", this);
 
     ref_model = soc_ref_model::type_id::create("ref_model");
+    mem_model = soc_memory_model::type_id::create("mem_model");
+    mem_model.load_pat(cfg.mem_inst_pat, SOC_ROM_BASE);
+    mem_model.load_pat(cfg.mem_data_pat, SOC_SRAM_BASE);
 
     regmodel    = timer_reg_block::type_id::create("regmodel");
     regmodel.build();
@@ -64,6 +87,17 @@ class soc_env extends uvm_env;
     irq_agt.mon.ap.connect(sb.irq_imp);
     irq_agt.mon.ap.connect(cov.irq_imp);
 
+    // Reset event monitor -> scoreboard reset handling (RAL/ref model/completion)
+    rst_agt.mon.ap.connect(sb.reset_imp);
+
+    // Completion mailbox monitor subscribes to AXI writes
+    axi_agt.mon.ap.connect(status_mon.axi_imp);
+
+    // Bridge correlation: AXI timer-window transactions <-> APB timer slot
+    axi_agt.mon.ap.connect(brg_chk.axi_imp);
+    apb_agt.mon.ap.connect(brg_chk.apb_imp);
+    rst_agt.mon.ap.connect(brg_chk.reset_imp);
+
     // RAL predictor setup (passive prediction from observed APB traffic)
     reg_predictor.map     = regmodel.default_map;
     reg_predictor.adapter = reg_adapter;
@@ -72,6 +106,11 @@ class soc_env extends uvm_env;
     sb.cfg       = cfg;
     sb.state     = cfg.state;
     sb.ref_model = ref_model;
+    sb.mem_model = mem_model;
+    sb.regmodel  = regmodel;
+    status_mon.cfg   = cfg;
+    status_mon.state = cfg.state;
+    brg_chk.enable   = cfg.check_bridge;
     cov.state    = cfg.state;
 
     vsqr.cfg       = cfg;

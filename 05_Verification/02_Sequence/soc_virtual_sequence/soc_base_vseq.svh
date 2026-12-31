@@ -17,41 +17,44 @@ class soc_base_vseq extends uvm_sequence;
     rseq.start(p_sequencer.reset_sqr);
   endtask
 
-  // Wait for crt0 __exit/__fail magic from firmware
+  // Wait for the firmware completion mailbox record via status monitor state
   virtual task wait_fw_done(output bit pass, input int unsigned max_cycles = 0);
     int unsigned limit;
+    int unsigned cycles = 0;
     virtual clk_rst_if vif;
-    virtual status_if  svif;
 
-    vif  = p_sequencer.cfg.clk_rst_vif;
-    svif = p_sequencer.cfg.status_vif;
+    vif   = p_sequencer.cfg.rst_cfg.vif;
     limit = (max_cycles == 0) ? p_sequencer.cfg.max_fw_cycles : max_cycles;
-    if (svif == null)
-      `uvm_fatal("VSEQ", "status_vif is null")
+    if (vif == null)
+      `uvm_fatal("VSEQ", "clk_rst_vif is null")
     pass = 1'b0;
 
-    for (int unsigned c = 0; c < limit + 100; c++) begin
+    while (cycles < limit) begin
       @(posedge vif.clk);
-      if (svif.pass_detect) begin
-        pass = 1'b1;
+      cycles++;
+      if (p_sequencer.cfg.state.fw_done) begin
+        pass = p_sequencer.cfg.state.fw_pass;
         break;
       end
-      if (svif.fail_detect) begin
-        pass = 1'b0;
-        break;
-      end
-      if (svif.cycle_count > limit) break;
     end
 
-    p_sequencer.cfg.state.mark_fw_done(pass);
-    if (pass)
-      `uvm_info("VSEQ", $sformatf("Firmware finished: PASS (cycle_count=%0d)", svif.cycle_count), UVM_LOW)
-    else
-      `uvm_error("VSEQ", $sformatf("Firmware did not pass (cycle_count=%0d pass=%0b fail=%0b)",
-                                   svif.cycle_count, svif.pass_detect, svif.fail_detect))
+    if (!p_sequencer.cfg.state.fw_done) begin
+      p_sequencer.cfg.state.mark_fw_done(1'b0);
+      pass = 1'b0;
+      `uvm_error("VSEQ", $sformatf(
+        "Firmware completion timeout after %0d cycles", cycles))
+    end else if (pass) begin
+      `uvm_info("VSEQ", $sformatf(
+        "Firmware finished: PASS (test_id=%0d epoch=%0d cycles=%0d)",
+        p_sequencer.cfg.state.fw_test_id, p_sequencer.cfg.state.fw_epoch, cycles), UVM_LOW)
+    end else begin
+      `uvm_error("VSEQ", $sformatf(
+        "Firmware reported FAIL completion (test_id=%0d epoch=%0d cycles=%0d)",
+        p_sequencer.cfg.state.fw_test_id, p_sequencer.cfg.state.fw_epoch, cycles))
+    end
   endtask
 
   virtual task wait_cycles(int unsigned n);
-    repeat (n) @(posedge p_sequencer.cfg.clk_rst_vif.clk);
+    repeat (n) @(posedge p_sequencer.cfg.rst_cfg.vif.clk);
   endtask
 endclass

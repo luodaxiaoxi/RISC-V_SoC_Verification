@@ -17,6 +17,22 @@ localparam bit [39:0] SOC_ERR_END    = 40'hff_ffff_ffff;
 localparam bit [39:0] SOC_TIMER_BASE = 40'h1001_1000;
 localparam bit [39:0] SOC_TIMER_END  = 40'h1001_1fff;
 
+// Firmware completion mailbox (APB PS3, 04_RTL/peripheral/soc_mailbox.v)
+localparam bit [39:0] SOC_MAILBOX_BASE = 40'h1001_6000;
+localparam int SOC_MAILBOX_COMPLETION_OFF = 'h00;
+localparam int SOC_MAILBOX_CFG_OFF        = 'h04;
+localparam int SOC_MAILBOX_SEED_OFF       = 'h08;
+localparam bit [3:0] SOC_COMP_MAGIC   = 4'hC;
+localparam bit [3:0] SOC_COMP_VERSION = 4'h1;
+localparam bit [7:0] SOC_COMP_PASS    = 8'h5A;
+localparam bit [7:0] SOC_COMP_FAIL    = 8'hA5;
+
+function automatic bit [31:0] soc_make_completion(bit pass, bit [7:0] test_id,
+                                                  bit [7:0] epoch);
+  return {SOC_COMP_MAGIC, test_id, epoch,
+          (pass ? SOC_COMP_PASS : SOC_COMP_FAIL), SOC_COMP_VERSION};
+endfunction
+
 // crt0.s exit/fail magic values written to C910 writeback data
 localparam bit [63:0] SOC_PASS_MAGIC = 64'h0000_0004_4433_3222;
 localparam bit [63:0] SOC_FAIL_MAGIC = 64'h0000_0023_8234_8720;

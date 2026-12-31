@@ -84,6 +84,17 @@ def parse_log(path):
         "uvm_fatal": None,
         "uvm_warning": None,
         "summaries": 0,
+        "summary_complete": False,
+        "has_summary": False,
+        "has_test_done": False,
+        "has_finish": False,
+        "has_scoreboard": False,
+        "sim_fatal": False,
+        "timeout": False,
+        "firmware_done": None,
+        "firmware_pass": None,
+        "pending_axi": None,
+        "pending_apb": None,
         "reasons": [],
         "pass": False,
     }
@@ -108,6 +119,30 @@ def parse_log(path):
     res["uvm_fatal"] = fat
     res["uvm_warning"] = warn
     res["summaries"] = n_sum
+    res["has_summary"] = n_sum > 0
+    res["summary_complete"] = (n_sum > 0 and err is not None and fat is not None)
+    res["has_test_done"] = bool(TEST_DONE_RE.search(txt))
+    res["has_finish"] = bool(FINISH_RE.search(txt))
+    res["has_scoreboard"] = bool(SCOREBOARD_RE.search(txt))
+    res["sim_fatal"] = bool(SIM_FATAL_RE.search(txt))
+    res["timeout"] = bool(TIMEOUT_RE.search(txt))
+
+    m = re.search(r"FW\s*:\s*done=(\d)\s+pass=(\d)", txt)
+    if m:
+        res["firmware_done"] = bool(int(m.group(1)))
+        res["firmware_pass"] = bool(int(m.group(2)))
+    elif re.search(r"Firmware finished:\s*PASS", txt):
+        res["firmware_pass"] = True
+    elif re.search(r"Firmware did not pass", txt):
+        res["firmware_pass"] = False
+
+    m = re.search(r"PEND:\s*axi=(\d+)\s+apb=(\d+)", txt)
+    if m:
+        res["pending_axi"] = int(m.group(1))
+        res["pending_apb"] = int(m.group(2))
+        if res["pending_axi"] != 0 or res["pending_apb"] != 0:
+            res["reasons"].append("pending transactions ax=%d apb=%d" %
+                                  (res["pending_axi"], res["pending_apb"]))
 
     if n_sum == 0:
         res["reasons"].append("missing UVM Report Summary")
