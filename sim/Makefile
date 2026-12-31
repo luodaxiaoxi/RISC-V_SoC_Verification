@@ -35,10 +35,22 @@ $(SIMV): $(TB) $(RTL_FL) $(wildcard $(PROJECT_ROOT)/04_RTL/*/*.v)
 	  -o simv_min -l compile.log
 
 run: $(SIMV)
+	@rm -f $(WORK)/run_case.report $(WORK)/run.log
 	@cd $(WORK) && ./simv_min \
 	  +INST_PAT=$(FW_DIR)/inst.pat +DATA_PAT=$(FW_DIR)/data.pat \
-	  $(RUN_DUMP) -l run.log
-	@echo "--- run_case.report: $$(cat $(WORK)/run_case.report 2>/dev/null) ---"
+	  $(RUN_DUMP) -l run.log; rc=$$?; \
+	  if [ $$rc -ne 0 ]; then \
+	    echo "[FAIL] simv_min exited with code $$rc"; exit 1; \
+	  fi; \
+	  if [ ! -s run_case.report ]; then \
+	    echo "[FAIL] run_case.report missing or empty"; exit 1; \
+	  fi; \
+	  report=$$(cat run_case.report); \
+	  echo "--- run_case.report: $$report ---"; \
+	  if [ "$$report" != "TEST PASS" ]; then \
+	    echo "[FAIL] minimal SoC test failed"; exit 1; \
+	  fi; \
+	  echo "[PASS] minimal SoC test passed"
 
 clean:
 	rm -rf $(WORK)

@@ -22,6 +22,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 RUN_TEST = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "simulation", "run_test.sh")
 COMPILE = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "compile", "compile.sh")
+PARSE_LOGS = os.path.join(PROJECT_ROOT, "06_Tools_and_Scripts", "python", "parse_logs.py")
 WORK = os.path.join(PROJECT_ROOT, "05_Verification", "work")
 RESULT_ROOT = os.path.join(PROJECT_ROOT, "07_Regression_Result")
 
@@ -55,8 +56,16 @@ def main():
     ap.add_argument("--no-compile", action="store_true")
     args = ap.parse_args()
 
-    seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
-    tests = SUITES[args.suite]
+    try:
+        seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
+    except ValueError:
+        print("FAIL: invalid --seeds value: %r" % args.seeds)
+        sys.exit(1)
+    tests = SUITES.get(args.suite, [])
+    if not tests or not seeds:
+        print("FAIL: empty regression (suite=%s tests=%d seeds=%d)" %
+              (args.suite, len(tests), len(seeds)))
+        sys.exit(1)
     out_dir = os.path.join(RESULT_ROOT, RESULT_SUBDIR[args.suite])
     os.makedirs(out_dir, exist_ok=True)
     log_dir = os.path.join(WORK, "logs")
@@ -79,11 +88,33 @@ def main():
         for seed in seeds:
             env = dict(os.environ)
             env["LOG_DIR"] = log_dir
-            rc = run([RUN_TEST, test, str(seed)], env=env)
             log = os.path.join(log_dir, f"{test}_seed{seed}.log")
-            if os.path.exists(log):
-                shutil.copy(log, os.path.join(out_dir, f"{test}_seed{seed}.log"))
-            results.append((test, seed, rc == 0))
+            dst_log = os.path.join(out_dir, f"{test}_seed{seed}.log")
+            # Remove stale logs before the run so an old PASS cannot be reused.
+            for stale in (log, dst_log):
+                if os.path.exists(stale):
+                    os.remove(stale)
+            rc = run([RUN_TEST, test, str(seed)], env=env)
+            log_ok = os.path.isfile(log) and os.path.getsize(log) > 0
+            parse_ok = False
+            if log_ok:
+                pres = subprocess.run(
+                    [sys.executable, PARSE_LOGS, "--check", log],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    universal_newlines=True)
+                parse_ok = pres.returncode == 0
+                if not parse_ok:
+                    print(pres.stdout.strip())
+                shutil.copy(log, dst_log)
+            else:
+                print("[regress] FAIL %s seed=%s: log missing or empty" %
+                      (test, seed))
+            ok = (rc == 0) and log_ok and parse_ok
+            results.append((test, seed, ok))
+
+    if not results:
+        print("FAIL: empty regression (no test/seed executed)")
+        sys.exit(1)
 
     n_pass = sum(1 for _, _, ok in results if ok)
     n_fail = len(results) - n_pass
@@ -108,7 +139,7 @@ def main():
     with open(os.path.join(sum_dir, "latest_summary.txt"), "w") as f:
         f.write(summary)
 
-    sys.exit(0 if n_fail == 0 else 1)
+    sys.exit(0 if (n_fail == 0 and len(results) > 0) else 1)
 
 
 if __name__ == "__main__":
