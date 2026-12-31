@@ -1,7 +1,611 @@
 # SoC 验证环境学习指南（以本项目的 minimal C910 SoC 为标本）
 
-> 写给第一次接触 SoC 验证环境的读者。先讲“业界标准的 SoC 验证环境长什么样”，
-> 再对照本项目的文件和代码，最后给出运行命令、扩展练习和学习路线。
+> 写给第一次接触 SoC 验证环境的读者。先从“程序如何启动、SoC 如何运转、什么是烧 bin”
+> 讲起，再讲“业界标准的 SoC 验证环境长什么样”，对照本项目的文件和代码，最后给出
+> 运行命令、扩展练习和学习路线。建议按目录顺序阅读，第 0 节是后文所有内容的基础。
+
+## 目录
+
+- [0. 先导篇：SoC 是怎么一步一步跑起来的](#0-先导篇soc-是怎么一步一步跑起来的)
+  - [0.1 一句话先记住主线](#01-一句话先记住主线)
+  - [0.2 先把“烧 bin”讲清楚](#02-先把烧-bin讲清楚)
+  - [0.3 这个最小 SoC 的地址地图和总线路径](#03-这个最小-soc-的地址地图和总线路径)
+  - [0.4 从上电/复位到进入 main：一步一步看启动](#04-从上电复位到进入-main一步一步看启动)
+  - [0.5 main 之后 SoC 如何运转](#05-main-之后-soc-如何运转)
+  - [0.6 程序怎样结束，testbench 怎样判定 PASS/FAIL](#06-程序怎样结束testbench-怎样判定-passfail)
+  - [0.7 最小仿真、UVM 回归和固件是什么关系](#07-最小仿真uvm-回归和固件是什么关系)
+  - [0.8 如果搬到真实芯片上，还需要补什么](#08-如果搬到真实芯片上还需要补什么)
+  - [0.9 本节自检问题与源码索引](#09-本节自检问题与源码索引)
+- [1. 先建立全局观：验证环境到底是什么？](#1-先建立全局观验证环境到底是什么)
+- [2. 业界标准的 SoC 验证环境长什么样？](#2-业界标准的-soc-验证环境长什么样)
+  - [2.1 UVM 的分层架构（模块级通用结构）](#21-uvm-的分层架构模块级通用结构)
+  - [2.2 SoC 级验证和模块级有什么不同？](#22-soc-级验证和模块级有什么不同)
+  - [2.3 标准的验证流程（业界 Project Flow）](#23-标准的验证流程业界-project-flow)
+- [3. 本项目的验证环境全景](#3-本项目的验证环境全景)
+  - [3.1 架构图](#31-架构图)
+  - [3.2 一次 `soc_smoke_test` 的完整生命周期](#32-一次-soc_smoke_test-的完整生命周期)
+  - [3.3 各组件在本项目中的实现（文件对照）](#33-各组件在本项目中的实现文件对照)
+  - [3.4 RAL prediction、reference model、scoreboard、ISS 的区别](#34-ral-predictionreference-modelscoreboardiss-的区别)
+  - [3.5 本项目的“C + UVM”双激励思想](#35-本项目的c--uvm双激励思想)
+- [4. 怎么跑起来](#4-怎么跑起来)
+- [5. 建议的代码阅读顺序（由浅入深）](#5-建议的代码阅读顺序由浅入深)
+- [6. 动手练习（推荐按顺序做）](#6-动手练习推荐按顺序做)
+  - [练习 1：加一个测试 / 改 expectation](#练习-1加一个测试--改-expectation)
+  - [练习 2：加一个 SVA](#练习-2加一个-sva)
+  - [练习 3：加一个 coverpoint](#练习-3加一个-coverpoint)
+  - [练习 4：写一个负向用例（已实现，可扩展）](#练习-4写一个负向用例已实现可扩展)
+  - [练习 5：C 固件 + UVM 联动](#练习-5c-固件--uvm-联动)
+  - [练习 6：RAL 进阶（task/function 与独立检查）](#练习-6ral-进阶taskfunction-与独立检查)
+  - [练习 7：独立 active IP bench（已实现）](#练习-7独立-active-ip-bench已实现)
+  - [练习 8：看波形定位问题](#练习-8看波形定位问题)
+- [7. 本项目简化了什么 & 真实工业环境是什么样](#7-本项目简化了什么--真实工业环境是什么样)
+- [8. 四周学习路线建议](#8-四周学习路线建议)
+- [9. 常用命令与排错速查](#9-常用命令与排错速查)
+- [10. 术语速查（中英对照）](#10-术语速查中英对照)
+
+---
+
+## 0. 先导篇：SoC 是怎么一步一步跑起来的
+
+这一节回答初学者最常问的三个问题：
+
+1. 芯片或仿真“上电”以后，CPU 到底从哪里开始执行？
+2. “烧 bin”是在烧什么？为什么要有 `inst.pat`、`data.pat` 两个文件？
+3. 程序怎么知道这次跑哪个测试？跑完以后 testbench 怎么知道它是 PASS 还是 FAIL？
+
+### 0.1 一句话先记住主线
+
+```text
+测试平台预装程序、配置本次测试场景
+        ↓
+释放复位
+        ↓
+C910 从地址 0x0 取第一条指令（ROM 里的 crt0 __start）
+        ↓
+crt0 初始化寄存器、栈、异常向量和 Cache
+        ↓
+跳转 main()
+        ↓
+从 completion mailbox 读取 scenario / seed
+        ↓
+执行场景：访问 SRAM、配置 Timer、处理中断或错误响应
+        ↓
+把 PASS / FAIL 写入 completion mailbox
+        ↓
+testbench / UVM monitor 看到完成记录，做 drain，结束仿真
+```
+
+可以把整个过程想成“一台刚上电的电脑”：CPU 先执行最早的一小段启动代码（本项目就是
+`crt0`），把运行环境准备好，再进入 C 语言的 `main()`；`main()` 做完测试，通过一个约定
+好的“完成信箱”告诉外面的测试平台“我跑完了，结果是 PASS 还是 FAIL”。
+
+### 0.2 先把“烧 bin”讲清楚
+
+#### 真实芯片里的“烧录”
+
+CPU 不理解 C 语言，也不理解 ELF 文件。它只会根据 PC（程序计数器）去存储器取机器码。
+
+真实 SoC 的启动一般是这样：
+
+```text
+上电 → 时钟稳定 → 复位释放
+     → CPU 从固定复位地址取指
+     → 执行芯片内部 BootROM
+     → BootROM 初始化时钟/DDR 等基础硬件
+     → 从 Flash / SD / eMMC / UART 等读取下一级程序
+     → 把程序搬到 SRAM / DDR
+     → 跳转到用户程序
+```
+
+所谓“烧 bin”，本质上就是：
+
+> 把编译链接好的机器码和初始化数据，写到芯片启动后会用到的存储介质和地址上。
+
+常见的“烧录”方式包括：
+
+| 方式 | 说明 |
+|---|---|
+| 烧到 NOR Flash | Flash 挂在固定地址，CPU 复位后可以直接从 Flash 取指 |
+| 烧到 eMMC / SD 卡 | 由 BootROM 或 Bootloader 先读出来，再搬到 DDR |
+| JTAG 下载 | 调试器直接写 SRAM / DDR，然后让 CPU 跳到对应地址 |
+| 写内部 ROM | 通常是芯片制造阶段的 mask ROM 或一次性可编程存储器，普通用户不能反复改写 |
+
+关键点：**无论文件叫 `.bin`、`.hex` 还是 `.pat`，CPU 只关心“某个地址上的字节是不是正确
+的机器码”**。ELF 是带段表、符号和调试信息的容器，真正运行时必须先被加载成内存镜像。
+
+#### 我们这个最小 SoC 里的“烧 bin”
+
+本项目没有真的 Flash 控制器，也没有 BootROM 下载流程。它用 RTL/行为模型来模拟存储器和
+外设：
+
+- ROM 模型：`04_RTL/memory/axi_rom128.v`
+- SRAM 模型：`04_RTL/memory/axi_slave128.v`
+- Timer：`04_RTL/peripheral/timer.v`
+- Completion mailbox：`04_RTL/peripheral/soc_mailbox.v`
+
+固件构建入口在 `sw/Makefile`，它把汇编启动代码、C 代码和链接脚本变成仿真用的内存镜像：
+
+```text
+sw/src/crt0.s + sw/test_min.c
+        ↓ riscv64-unknown-elf-gcc 编译
+crt0.o + test_min.o
+        ↓ 按 sw/src/linker.lcf 链接
+sw/build/test_min.elf
+        ↓ objcopy 按 section 提取成 SREC
+sw/build/test_min_inst.hex（.text/.rodata 等）
+sw/build/test_min_data.hex（.data/.bss 等）
+        ↓ tools/Srec2vmem 转换
+sw/build/inst.pat   → 仿真时装进 ROM
+sw/build/data.pat   → 仿真时装进 SRAM
+```
+
+为什么要拆成两个文件？因为链接脚本 `sw/src/linker.lcf` 给不同 section 分配了不同地址：
+
+| 脚本定义 | 地址 | 内容 | 运行时放在哪 |
+|---|---|---|---|
+| `MEM1` | `0x0000_0000` 起 256KB | `.text`、`.rodata` | ROM |
+| `MEM2` | `0x0004_0000` 起 | `.data`、`.bss` | SRAM |
+| `__kernel_stack` | `0xee000` | 栈顶 | SRAM |
+
+在 `sim/tb_min.v:61` 和 `05_Verification/01_UVM_Environment/tb/tb_top.sv:574` 的 testbench
+初始化代码里，仿真开始时（复位释放之前）会：
+
+1. 把 ROM/SRAM 仿真模型数组清零；
+2. 用 `$readmemh` 读入 `inst.pat` 和 `data.pat`；
+3. 通过层次化路径**直接写** ROM/SRAM 模型的内部 `mem[...]` 数组：
+
+   ```text
+   dut.x_axi_rom128.x_f_spsram_rom.ramX.mem[i]
+   dut.x_axi_sram128.x_f_spsram_large.ramX.mem[i + 0x4000]
+   ```
+
+4. `data.pat` 被放到 SRAM 的第 `0x4000` 个 128-bit 行，即字节地址 `0x40000`，正好对应
+   `MEM2` 的起始地址。
+
+这种直接改内存模型初值的方式通常叫 **backdoor 加载**。它：
+
+- 不是通过 AXI 总线写进去的；
+- 不是通过 JTAG/UART 下载的；
+- 等价于“真实板子上电前，程序已经预装进 Flash/ROM，数据已经放好在 SRAM”。
+
+因此，在这个项目里，“烧 bin”更准确的说法是：**testbench 在复位释放前，把固件镜像
+预装进 ROM/SRAM 仿真模型**。仿真结束后内存模型消失，下次仿真重新加载，并不是真的烧写
+了非易失性存储器。
+
+#### 常见误区
+
+1. **ELF 不能直接当机器码运行**：CPU 执行时看到的是内存中的指令字节，ELF 只是封装。
+2. **程序装错地址一定跑飞**：链接时按 `0x0` 和 `0x40000` 分配，加载时也必须放到对应
+   地址；否则 CPU 复位后取到的是错误指令，表现为非法指令、异常或 timeout。
+3. **`data.pat` 里没有搬运代码**：本项目的 `crt0.s` 没有实现“从 Flash 把 `.data` 复制到
+   SRAM、把 `.bss` 清零”，因为 testbench 已经清零内存并预装了数据。搬到真实硬件时必须
+   由 BootROM/Bootloader 或启动代码补齐这部分，详见 0.8 节。
+
+### 0.3 这个最小 SoC 的地址地图和总线路径
+
+`04_RTL/soc_top/soc_top.v` 将 CPU、互联和所有外设连接起来。地址空间大致如下：
+
+| 地址范围 | 硬件模块 | 作用 |
+|---|---|---|
+| `0x0000_0000 ~ 0x0003_ffff` | AXI ROM（slave s0） | 存放指令和只读数据，CPU 复位后从这里取指 |
+| `0x0004_0000 ~ 0x0fff_ffff` | AXI SRAM（slave s1） | 数据、栈、运行期变量和测试数据 |
+| `0x1000_0000 ~ 0x1fff_ffff` | AXI→AHB→APB 桥 | 访问 APB 外设 |
+| `0x1001_1000` | Timer（APB PS2） | 4 通道定时器 |
+| `0x1001_6000` | completion mailbox（APB PS3） | 场景配置、seed、PASS/FAIL 完成字 |
+| `0x2000_0000 ~ 0xff_ffff_ffff` | AXI error slave | 返回 SLVERR，用于负向测试 |
+| `0xb000_0000` | C910 内部 PLIC/CLINT 等 | CPU 子系统内部 APB 空间 |
+
+总线层次：
+
+```text
+C910 CPU BIU AXI Master（128-bit 数据）
+        │
+        ▼
+AXI Interconnect（1 master → 4 slaves）
+        ├── s0 ──> AXI ROM       @ 0x0000_0000
+        ├── s1 ──> AXI SRAM      @ 0x0004_0000
+        ├── s2 ──> AXI2AHB ──> AHB ──> AHB2APB ──> APB
+        │                                       ├── PS2 Timer   @ 0x1001_1000
+        │                                       └── PS3 Mailbox @ 0x1001_6000
+        └── s3 ──> AXI Error Slave @ 0x2000_0000
+```
+
+中断路径：
+
+```text
+Timer timer_int[3:0]
+        ↓
+irq_concentrator
+        ↓
+xx_intc_vld[5:2]
+        ↓
+C910 内部 PLIC source 18~21
+        ↓
+CPU meip → 进入 trap handler
+```
+
+对应关系：Timer 通道 0~3 分别映射到 PLIC source 18~21。其中通道 0 接
+`xx_intc_vld[2]`，再到 PLIC source 18。
+
+### 0.4 从上电/复位到进入 main：一步一步看启动
+
+下面以 `sim/tb_min.v` 的最小仿真为例（UVM 环境的启动链路相同，只是复位由 reset agent
+驱动、仿真流程由 UVM test/virtual sequence 编排）。
+
+#### 第 1 步：仿真时间 0，准备时钟、复位和存储器内容
+
+1. `sim/tb_min.v:18` 产生 100MHz 时钟：
+
+   ```verilog
+   forever #5 clk = ~clk;
+   ```
+
+2. `sim/tb_min.v:23` 拉低复位：
+
+   ```verilog
+   rst_b = 1'b0;
+   #200;
+   rst_b = 1'b1;
+   ```
+
+   也就是前 200ns CPU 保持在复位状态，不会取指。
+
+3. 在复位释放前，testbench 完成固件后门加载（`inst.pat` → ROM，`data.pat` → SRAM），
+   并配置本次测试的 mailbox：
+
+   ```text
+   mailbox CFG  = {test_id[7:0], epoch[7:0], scenario[7:0], 8'hA5}
+   mailbox SEED = sw_seed
+   ```
+
+   这两个值由 plusarg 决定：
+
+   ```text
+   +SW_TEST_ID=...
+   +SW_SCENARIO=...
+   +SW_SEED=...
+   ```
+
+   这就是“一份固件跑多种测试”的关键：固件在启动后通过读 mailbox 得知这次要执行哪个
+   scenario、用哪个 seed、报告哪个 test_id。
+
+4. 时钟和复位进入 `clk_rst_gen`，它把外部复位转换成内部 CPU 复位 `pad_cpu_rst_b`，
+   采用“异步复位、同步释放”，避免复位释放正好踩在时钟边沿上。
+
+#### 第 2 步：复位释放，CPU 从 0x0 取第一条指令
+
+C910 的复位向量基址由 CPU wrapper 的 `pad_core0_rvba` 传入。在
+`04_RTL/cpu/cpu_sub_system_axi.v:228` 中：
+
+```verilog
+.pad_core0_rvba (40'b0)
+```
+
+所以复位向量基址是 `0x0`。复位释放后 CPU 的第一条取指地址就是 `0x0000_0000`，它正好是：
+
+- 链接脚本 `MEM1` 的起始地址；
+- ROM 窗口的起始地址；
+- `crt0.s` 中 `__start` 的位置。
+
+取指路径：
+
+```text
+CPU PC = 0x0
+  → AXI AR 读请求
+  → interconnect 选择 slave s0
+  → axi_rom128 返回指令数据
+  → CPU 译码并执行
+```
+
+如果 ICache 已经使能，后续同一 cache line 的取指可能命中 ICache，不一定每次都出现在
+AXI 总线上。
+
+#### 第 3 步：执行 `crt0.s` 的 `__start`
+
+`sw/src/crt0.s:26` 的 `__start` 就是这个最小系统的启动代码。它主要完成：
+
+1. 打开 C910 扩展、浮点、向量、非对齐访问相关的 CSR；
+2. 把所有通用寄存器清零；
+3. 设置栈指针 `sp = __kernel_stack = 0xee000`；
+4. 设置 trap 入口：
+
+   ```asm
+   la x3, __trap_handler
+   csrw mtvec, x3
+   ```
+
+   后面 Timer 中断、load bus error 异常都会从这里进入；
+5. 先 invalidate 再使能 ICache、DCache、BTB、BHT、IBP 等（通过 `mhcor`、`mhcr`、
+   `mhint`、`mccr2` 等 C910 特定控制寄存器）；
+6. `jal main` 跳转到 C 语言的 `main()`。
+
+注意：本项目没有独立的 BootROM，ROM 里的 `crt0.s` 同时承担了“最早期启动代码”和
+“C 运行环境初始化”的角色。C910 的启动代码使用了一些自定义 CSR，因此它不是一份通用的
+RISC-V `crt0`，而是针对 C910 裁剪的。
+
+### 0.5 main 之后 SoC 如何运转
+
+#### 第 4 步：从 mailbox 读取测试场景
+
+`main()` 一开始先读 mailbox：
+
+```c
+cfg = MAILBOX_CFG;                   /* 0x1001_6004 */
+if ((cfg & 0xff) != 0xA5) fail();    /* 配置标志不合法直接 FAIL */
+scenario = (cfg >> 8) & 0xff;
+seed = MAILBOX_SEED;                 /* 0x1001_6008 */
+```
+
+读 mailbox 不是简单的内存读，而是一条完整的总线事务：
+
+```text
+C910 load 访问 0x1001_6004
+  → AXI AR
+  → interconnect s2
+  → axi2ahb
+  → AHB
+  → ahb2apb
+  → apb_bridge 选中 PS3
+  → soc_mailbox 返回 cfg_word
+```
+
+当前固件支持以下场景（定义见 `sw/test_min.c` 开头的注释和 `main()` 的 `switch`）：
+
+| scenario | 功能 |
+|---|---|
+| 0 | 完整 bring-up：SRAM 读写 + Timer 轮询 + Timer 中断 |
+| 1 | 只测 SRAM 读写 |
+| 2 | 只测 Timer 轮询 |
+| 3 | 只测 Timer 中断/PLIC 路径 |
+| 4 | 访问 AXI error 区域，预期产生 SLVERR/load bus error 并恢复 |
+| 5 | 故意走 FAIL 路径，验证 completion 失败检测 |
+| 6 | 四通道 Timer + PLIC source 18~21 的屏蔽、pending、优先级测试 |
+| 7 | 基于 seed 的随机 SRAM 访问 + 四通道 Timer 配置测试 |
+
+#### 第 5 步：SRAM 读写——理解 Cache 和总线
+
+以 `test_memory()` 为例：
+
+1. 先关闭 D-Cache：
+
+   ```c
+   csrci mhcr, 0x2
+   fence iorw,iorw
+   ```
+
+   为什么必须关？如果 CPU 写 SRAM 时 D-Cache 命中，这次写可能只停留在 cache 里，并不会
+   立刻产生 AXI 写事务。这样即使 SRAM 模型/AXI 写通路坏了，CPU 从 cache 读回仍可能“看起来
+   正确”，无法真正验证 SRAM 写通路。
+
+2. CPU 往 SRAM 地址 `0x0008_0000` 写数据：
+
+   ```text
+   CPU store
+     → AXI AW/W 写事务
+     → interconnect s1
+     → axi_slave128
+     → SRAM 模型按地址、WSTRB、lane 写入有效字节
+   ```
+
+3. CPU 再读回同一地址：
+
+   ```text
+   CPU load
+     → AXI AR 读事务
+     → interconnect s1
+     → axi_slave128
+     → AXI R 返回数据
+   ```
+
+4. 固件比较写入值和读回值，不一致就调用 `fail()`。
+
+在 UVM 环境里，这个过程还会被被动 monitor 观察到：`axi_monitor` 把信号重建成事务，独立的
+memory model / scoreboard 检查数据、地址、WSTRB 和响应，coverage collector 采样覆盖点。
+所以固件自检是一层，UVM 的独立 checker 是另一层。
+
+#### 第 6 步：Timer 访问——理解 AXI→AHB→APB
+
+Timer 基址是 `0x1001_1000`，固件写寄存器例如：
+
+```c
+TIMER1_LOAD = 200;
+TIMER1_CTRL = 0x7;
+```
+
+访问路径：
+
+```text
+CPU AXI 写 0x1001_1000
+  → interconnect s2
+  → axi2ahb
+  → AHB
+  → ahb2apb
+  → apb_bridge 选中 PS2
+  → timer APB 接口
+```
+
+APB 是两拍协议：
+
+1. SETUP：`PSEL=1, PENABLE=0`
+2. ACCESS：`PSEL=1, PENABLE=1`
+
+当前 Timer 接口没有 PREADY/PSLVERR，是固定时序的简单 APB 接口。Timer 内部有 4 个计数器，
+每个通道有 LOAD、CURRENT、CTRL、CLEAR、STATUS/RAW_STATUS。计数器由 `per_clk` 驱动，每个
+周期递减，到点后置 raw pending 并产生 `timer_int`。
+
+#### 第 7 步：Timer 中断——理解 PLIC 和 trap
+
+以 scenario 3 为例：
+
+1. 固件配置 PLIC 的优先级、使能位和 threshold；
+2. 打开 CPU 的 MIE/MEIE；
+3. 配置 Timer LOAD 和 CTRL，使能中断；
+4. Timer 到点，拉高 `timer_irq[0]`；
+5. `irq_concentrator` 把它送到 `xx_intc_vld[2]`；
+6. C910 内部 PLIC 将其识别为 source 18；
+7. CPU 通过 `mtvec` 进入 `__trap_handler`；
+8. `crt0.s` 的 trap handler 根据 mcause 查 `vector_table`，跳到固件注册的中断 handler；
+9. handler 读 PLIC CLAIM、清 Timer 中断、关闭 Timer、写 CLAIM COMPLETE，并设置标志；
+10. 主程序看到标志后确认中断发生。
+
+这个流程把 Timer、irq_concentrator、PLIC 和 CPU 异常入口串在了一起。
+
+#### 第 8 步：错误响应和其他场景
+
+- scenario 4 访问 `0x2000_0000`，AXI error slave 返回 SLVERR（`2'b10`）。C910 把它转成
+  load bus error 异常（`mcause=5`），固件的 `load_fault_handler` 记录 `bus_err_seen=1`，
+  修正 `mepc` 后 `mret` 回到安全位置。
+- scenario 5 故意进入 `__fail`，验证 testbench 能否检测 FAIL 完成记录。
+- scenario 6 验证 PLIC source 18~21 的优先级排序、threshold 屏蔽、enable 屏蔽和 pending
+  保留。
+- scenario 7 根据 seed 生成合法 SRAM 访问和四通道 Timer 操作，seed 记录在 `result.json`
+  中，保证可复现。
+
+### 0.6 程序怎样结束，testbench 怎样判定 PASS/FAIL
+
+#### 第 9 步：`__exit` / `__fail` 写 completion mailbox
+
+`main()` 正常返回后会回到 `crt0.s` 的 `__exit`（失败路径是 `__fail`）：
+
+1. 执行 `sync`，确保前面的访存完成；
+2. 写 `mcor=0x22`，写回/清理脏 D-Cache，保证 SRAM 写数据真正出现在 AXI 通路上；
+3. 再执行 `sync`；
+4. 读取 mailbox CFG 中的 `test_id` 和 `epoch`；
+5. 拼出 32-bit completion 字：
+
+   ```text
+   [31:28] magic   = 0xC
+   [27:20] test_id
+   [19:12] epoch
+   [11:4]  status  = 0x5A（PASS）或 0xA5（FAIL）
+   [3:0]   version = 0x1
+   ```
+
+   例如 `test_id=1, epoch=1, PASS` 时是 `0xC01015A1`。
+
+6. 通过 APB 写 mailbox 的 `+0x00` 偏移；
+7. 进入 `__exit_park` 死循环，不再产生新的业务访问。
+
+为什么要 park？因为函数返回后 CPU 不应继续跑飞，也不应继续发起新事务；让 CPU 停在安全
+循环里，testbench 才能完成监控、drain 和结束流程。
+
+#### 第 10 步：testbench / UVM 收尾
+
+**最小 testbench（`sim/tb_min.v`）**直接观察 APB PS3 的 mailbox 写：
+
+- magic 是否为 `0xC`
+- version 是否为 `1`
+- status 是 `0x5A` 还是 `0xA5`
+- 有没有超过最大周期数
+
+然后写 `run_case.report`（`TEST PASS` / `TEST FAIL`）并 `$finish`。
+
+**UVM 环境**由 `soc_status_monitor` 做更严格的检查：
+
+- 写地址是否为目标 mailbox；
+- WSTRB 是否是完整 4 字节；
+- magic / version / status 是否合法；
+- `test_id` 是否匹配当前测试；
+- `epoch` 是否匹配当前复位轮次；
+- 是否重复完成、是否出现冲突完成；
+- 检查阶段是否真的收到了期望的完成记录。
+
+随后：
+
+```text
+soc_status_monitor 设置 state.fw_done / fw_pass
+        ↓
+virtual sequence 的 wait_fw_done() 返回
+        ↓
+soc_base_test::drain_before_drop() 等待 pending AXI/APB 归零并保持静默窗口
+        ↓
+drop objection → check_phase / report_phase
+        ↓
+run_test.sh / parse_logs.py 检查退出码、日志、UVM_ERROR/FATAL、completion 等
+        ↓
+生成 result.json
+```
+
+普通 SRAM 数据即使碰巧等于旧 magic 值也不会结束仿真，因为完成判定已经改成专用 mailbox
+协议。
+
+### 0.7 最小仿真、UVM 回归和固件是什么关系
+
+- **同一份固件**：`sw/build/inst.pat`、`data.pat` 被 `sim/tb_min.v` 和 UVM 的 `tb_top.sv`
+  共同加载。
+- **最小仿真** `make run`：只有 `sim/tb_min.v` + `soc_top`，适合看清从复位到 mailbox
+  PASS 的最原始链路；没有 UVM agent/scoreboard。
+- **UVM 回归** `make regress`：在同一个 `soc_top` 外面包了 UVM 环境：
+  - testbench 后门加载固件并配置 mailbox；
+  - test/virtual sequence 控制复位和等待完成；
+  - 被动 monitor 观察 AXI/APB/IRQ/reset；
+  - scoreboard、reference model、RAL、coverage 做检查和统计；
+  - runner 管理 build、seed、日志、结果和覆盖率。
+- **IP bench**：不启动 C910，而是由 UVM active AXI/APB driver 单独驱动 Timer、SRAM、ROM
+  或 bridge，复用同一套 monitor、checker 和 coverage 思路。SoC 测试中 CPU 固件是唯一的
+  AXI master。
+
+常用命令对应关系：
+
+```text
+make run
+  → make fw（编译固件，生成 inst.pat/data.pat）
+  → make rtl（VCS 编译 sim/tb_min.v + RTL）
+  → 运行 simv_min，加载固件，等待 run_case.report
+
+make regress SUITE=soc_smoke SEEDS=1
+  → 读 05_Verification/06_Testplan/test_manifest.json
+  → 确保固件和 UVM build 新鲜
+  → run_test.sh 带 +UVM_TESTNAME / +SW_TEST_ID / +SW_SCENARIO / +SW_SEED 启动 simv_uvm
+  → 固件从 mailbox 读取本次 scenario/seed 并执行
+  → status_monitor/UVM 检查完成并收尾
+```
+
+更详细的 UVM 组件交互和一次 `soc_smoke_test` 生命周期见本文第 3 节。
+
+### 0.8 如果搬到真实芯片上，还需要补什么
+
+本项目的仿真环境为了聚焦验证方法，做了几处简化。理解这些差异有助于把仿真经验迁移到
+真实 SoC：
+
+1. **需要真正的非易失性启动介质**：仿真中的 ROM/SRAM 行为模型掉电即消失，每次仿真都从
+   `.pat` 重新加载；真实芯片需要 Flash/eMMC/SPI Flash/ROM 保存固件。
+2. **需要 BootROM 或 Bootloader**：真实系统通常由 BootROM 初始化时钟、PLL、DDR，再从启动
+   介质读取用户镜像并搬运到 SRAM/DDR。本项目没有独立 BootROM，`crt0` 直接从 `0x0` 启动。
+3. **启动代码要搬运 `.data`、清零 `.bss`**：本项目 testbench 在复位前清零内存并预装
+   `data.pat`，所以 `crt0.s` 没有做这件事。真实板子上如果用户程序从 Flash 执行，通常需要在
+   启动代码里把 `.data` 从加载地址复制到运行地址，并把 `.bss` 清零。
+4. **烧录工具和启动地址要匹配**：真实平台可能需要 Flash 编程器、JTAG 下载器或量产工具；
+   链接脚本中的 ROM/Flash/DDR 地址、复位向量和 BootROM 跳转地址都要同步调整。
+5. **时钟/复位/电源更复杂**：本项目只有一个 100MHz 时钟源，`clk_rst_gen` 产生 CPU 复位；
+   真实 SoC 还涉及 PLL、多时钟域、复位同步、电源域、低功耗上下电等（本项目 DMA/power
+   属于 `NOT_IMPLEMENTED`/范围外，详见测试计划和 waiver 文档）。
+
+### 0.9 本节自检问题与源码索引
+
+读完这一节，应该能回答：
+
+1. CPU 复位释放后第一条指令的地址是多少？为什么是这个地址？
+2. `inst.pat` 和 `data.pat` 分别被装到哪个地址？通过什么方式装入？
+3. 为什么 SRAM 测试要关闭 D-Cache？完成前为什么要写 `mcor`？
+4. Timer 的一次 APB 写要经过哪些总线桥？
+5. Timer 中断怎样从 `timer_irq[0]` 到达 CPU 的 trap handler？
+6. completion mailbox 的 32-bit 格式是什么？UVM 为什么要检查 `test_id` 和 `epoch`？
+7. 真实芯片的 BootROM/Bootloader 需要额外做哪些本项目 testbench 替我们完成的事情？
+
+建议对照阅读：
+
+| 主题 | 文件 / 位置 |
+|---|---|
+| 固件构建与镜像拆分 | `sw/Makefile`、`sw/src/linker.lcf` |
+| 启动代码、异常向量、completion/fail | `sw/src/crt0.s` |
+| 测试场景与 mailbox 协议 | `sw/test_min.c`、`04_RTL/peripheral/soc_mailbox.v` |
+| SoC 顶层和地址连接 | `04_RTL/soc_top/soc_top.v` |
+| CPU 复位向量基址 | `04_RTL/cpu/cpu_sub_system_axi.v` |
+| Timer 与中断汇聚 | `04_RTL/peripheral/timer.v`、`04_RTL/interrupt/irq_concentrator.v` |
+| 最小 testbench、固件加载、完成监视 | `sim/tb_min.v` |
+| UVM testbench、后门加载、完成检查 | `05_Verification/01_UVM_Environment/tb/tb_top.sv`、`05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh` |
+| 一次 UVM 测试的完整生命周期 | 本文第 3.2 节 |
 
 ---
 
