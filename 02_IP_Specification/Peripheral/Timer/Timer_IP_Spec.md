@@ -1,1003 +1,713 @@
-# General Purpose Timer Register Specification
+# APB Timer IP Specification
 
-| Attribute             | Description              |
-| --------------------- | ------------------------ |
-| IP Name               | General Purpose Timer    |
-| IP Abbreviation       | GPT                      |
-| IP ID                 | IP\_TIMER\_001           |
-| IP Version            | V1.0                     |
-| Document Version      | V1.0 Draft Rev.1         |
-| Document Status       | Frozen Baseline          |
-| Register Width        | 32-bit                   |
-| Address Alignment     | 4 Bytes                  |
-| Channel Number        | 4                        |
-| Counter Width         | 32-bit default, 8–64-bit |
-| Pending Counter Width | 4-bit default            |
-| Endianness            | Little Endian            |
+## 1. Document Information
+
+| Item             | Description |
+| ---------------- | ----------- |
+| IP Name          | APB Timer (TIMER) |
+| IP Abbreviation  | TIMER |
+| IP ID            | IP_TIMER_001 |
+| Document Version | V1.0 |
+| RTL Version      | V1.0 |
+| Author           | luoxiao |
+| Reviewer         | TBD |
+| Status           | Draft / Review / Approved |
+| Creation Date    | 2026-12-31 |
+| Last Modified    | 2026-12-31 |
+
+### 1.1 Revision History
+
+| Version | Date       | Author  | Description |
+| ------- | ---------- | ------- | ----------- |
+| V0.1    | 2026-12-30 | -       | Initial GPT V1.0 from-scratch specification (superseded). |
+| V1.0    | 2026-12-31 | luoxiao | Regenerated from the reused APB Timer RTL `04_RTL/peripheral/timer.v`. Describes the actual 4-channel 32-bit APB timer implementation (LOAD_COUNT / CURRENT_VALUE / CTRL / INT_CLEAR / INT_STATUS per channel, global TIMER_INT / CLEAR_ALL / RAW_STATUS). Removes the unimplemented GPT features (reload shadow/commit, 64-bit counter, snapshot, pending counter, error status, 0x40 channel stride). |
+
+### 1.2 Reference Documents
+
+| Document | Version | Description |
+| -------- | ------- | ----------- |
+| `04_RTL/peripheral/timer.v` | V1.0 | Timer RTL implementation (source of truth for this spec) |
+| `03_Register_Specification/Register_Spec/Timer_V1.0_Register_Form.xlsx` | V1.0 | Register form (address map, field detail, bit map) |
+| `00_Project_Management/10_项目编码规范等/IP_Specification_Template.md` | - | IP spec template |
+| `02_IP_Specification/IP_SPEC生成原则.md` | - | IP spec generation principles |
+| SoC Integration Specification | - | System-level bus/clock/interrupt integration (not part of this IP spec) |
 
 ***
 
-# 1. Overview
-
-## 1.1 Purpose
-
-本文档定义 General Purpose Timer（GPT）IP 的寄存器映射、寄存器字段、访问属性、复位值及软件访问行为。
-
-本文档作为 GPT V1.0 的 Register Specification，供以下设计工作使用：
-
-* RTL Register File Design
-
-* Timer Control Logic Design
-
-* Firmware Driver Development
-
-* UVM RAL Model Development
-
-* Verification Plan Development
-
-## 1.2 Register Design Principles
-
-1. GPT 包含 4 个独立 Channel。
-
-2. 每个 Channel 拥有独立的寄存器地址空间。
-
-3. 所有寄存器宽度为 32-bit。
-
-4. 64-bit Counter 和 Reload Value 采用两个 32-bit 寄存器映射。
-
-5. Reload Shadow 必须通过 COMMIT 提交。
-
-6. Active Reload 只允许硬件更新。
-
-7. Counter 只允许硬件更新。
-
-8. Pending Counter 只允许硬件更新。
-
-9. Pending Acknowledge 采用 WO 方式。
-
-10. Error Status 采用 RO 方式，Error Clear 采用 W1C 方式。
-
-11. 64-bit Counter 支持 Snapshot，保证软件读取一致性。
-
-12. Reserved 位读 0，写入忽略。
-
-## 1.3 Access Type
-
-| Access   | Description              |
-| -------- | ------------------------ |
-| RW       | Read / Write             |
-| RO       | Read Only                |
-| WO       | Write Only               |
-| W1C      | Write 1 to Clear         |
-| Reserved | Read as 0, Write Ignored |
-
-# 2. Register Address Map
-
-## 2.1 Channel Address Space
-
-每个 Channel 分配 0x40 Bytes 地址空间。
-
-| Channel   | Base Address | Address Range |
-| --------- | ------------ | ------------- |
-| Channel 0 | 0x000        | 0x000–0x03F   |
-| Channel 1 | 0x040        | 0x040–0x07F   |
-| Channel 2 | 0x080        | 0x080–0x0BF   |
-| Channel 3 | 0x0C0        | 0x0C0–0x0FF   |
-
-地址计算公式：
-
-`REGISTER_ADDR = CHANNEL_BASE + REGISTER_OFFSET`
-
-## 2.2 Register Summary
-
-| Offset | Register Name     | Access | Description                 |
-| ------ | ----------------- | ------ | --------------------------- |
-| 0x00   | CTRL              | RW     | Channel Control             |
-| 0x04   | STATUS            | RO     | Channel Status              |
-| 0x08   | RELOAD\_SHADOW\_L | RW     | Reload Shadow Low           |
-| 0x0C   | RELOAD\_SHADOW\_H | RW     | Reload Shadow High          |
-| 0x10   | ACTIVE\_RELOAD\_L | RO     | Active Reload Low           |
-| 0x14   | ACTIVE\_RELOAD\_H | RO     | Active Reload High          |
-| 0x18   | COUNTER\_L        | RO     | Counter Low                 |
-| 0x1C   | COUNTER\_H        | RO     | Counter High                |
-| 0x20   | INT\_EN           | RW     | Interrupt Enable            |
-| 0x24   | PENDING\_CNT      | RO     | Pending Event Count         |
-| 0x28   | PENDING\_ACK      | WO     | Pending Event Acknowledge   |
-| 0x2C   | ERR\_STATUS       | RO     | Error Status                |
-| 0x30   | ERR\_CLEAR        | WO     | Error Status Clear          |
-| 0x34   | RELOAD\_COMMIT    | WO     | Reload Configuration Commit |
-| 0x38   | COUNTER\_SNAPSHOT | WO     | Counter Snapshot Request    |
-| 0x3C   | RESERVED          | -      | Reserved                    |
-
-## 2.3 Register Address Calculation Example
-
-以 Channel 2 为例：
-
-| Register          | Offset | Absolute Address |
-| ----------------- | ------ | ---------------- |
-| CTRL              | 0x00   | 0x080            |
-| STATUS            | 0x04   | 0x084            |
-| RELOAD\_SHADOW\_L | 0x08   | 0x088            |
-| RELOAD\_SHADOW\_H | 0x0C   | 0x08C            |
-| ACTIVE\_RELOAD\_L | 0x10   | 0x090            |
-| ACTIVE\_RELOAD\_H | 0x14   | 0x094            |
-| COUNTER\_L        | 0x18   | 0x098            |
-| COUNTER\_H        | 0x1C   | 0x09C            |
-| INT\_EN           | 0x20   | 0x0A0            |
-| PENDING\_CNT      | 0x24   | 0x0A4            |
-| PENDING\_ACK      | 0x28   | 0x0A8            |
-| ERR\_STATUS       | 0x2C   | 0x0AC            |
-| ERR\_CLEAR        | 0x30   | 0x0B0            |
-| RELOAD\_COMMIT    | 0x34   | 0x0B4            |
-| COUNTER\_SNAPSHOT | 0x38   | 0x0B8            |
-
-# 3. Register Field Definition
-
-## 3.1 CTRL Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x00        |
-| Access      | RW          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit  | Field    | Access | Reset | Description        |
-| ---- | -------- | ------ | ----- | ------------------ |
-| 31:2 | Reserved | RO     | 0     | Reserved           |
-| 1    | MODE     | RW     | 0     | Timer Working Mode |
-| 0    | ENABLE   | RW     | 0     | Timer Enable       |
-
-### MODE Encoding
-
-| Value | Mode     | Description          |
-| ----- | -------- | -------------------- |
-| 0     | One-shot | Single timer event   |
-| 1     | Periodic | Periodic timer event |
-
-### ENABLE Encoding
-
-| Value | Description    |
-| ----- | -------------- |
-| 0     | Timer Disabled |
-| 1     | Timer Enabled  |
-
-### Functional Description
-
-1. ENABLE = 1 时启动 Timer Channel。
-
-2. ENABLE = 0 时停止 Timer Channel。
-
-3. Timer Disable 后 Counter 清零。
-
-4. One-shot Event 产生后，硬件自动清除 ENABLE。
-
-5. Timer Running 期间不允许修改 MODE。
-
-6. Running 期间修改 MODE 时，原 MODE 保持不变，并置位 CFG\_ERR。
-
-7. Reload Value 非法时，不允许启动 Timer，并置位 REL\_ERR。
-
-8. Timer 启动时，必须装载有效的 Active Reload Value。
-
-9. 软件通过 ENABLE = 0 停止 Timer。
-
-当 Channel Running 时，软件写入 CTRL 且 ENABLE = 1：
-
-* MODE 与当前配置相同：允许保持运行。
-
-* MODE 与当前配置不同：MODE 写入被忽略，置位 CFG\_ERR。
-
-## 3.2 STATUS Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x04        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit  | Field           | Access | Reset | Description            |
-| ---- | --------------- | ------ | ----- | ---------------------- |
-| 31:3 | Reserved        | RO     | 0     | Reserved               |
-| 2    | RELOAD\_PENDING | RO     | 0     | Reload Update Pending  |
-| 1    | SNAP\_VALID     | RO     | 0     | Snapshot Valid         |
-| 0    | BUSY            | RO     | 0     | Channel Running Status |
-
-### Field Description
-
-**BUSY**
-
-* 0：Channel IDLE。
-
-* 1：Channel RUNNING。
-
-**SNAP\_VALID**
-
-* 0：尚未产生有效 Snapshot。
-
-* 1：Snapshot Data 有效。
-
-**RELOAD\_PENDING**
-
-* 0：不存在等待生效的 Reload Configuration。
-
-* 1：存在已经提交但尚未应用的 Reload Configuration。
-
-## 3.3 RELOAD\_SHADOW\_L Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x08        |
-| Access      | RW          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit  | Field                 | Access | Description              |
-| ---- | --------------------- | ------ | ------------------------ |
-| 31:0 | RELOAD\_SHADOW\[31:0] | RW     | Reload Shadow Low 32-bit |
-
-功能要求：
-
-1. 软件通过该寄存器配置 Reload Shadow 低 32 位。
-
-2. 写入操作只更新 Shadow Register。
-
-3. 写入操作本身不更新 Active Reload。
-
-4. 软件需要通过 RELOAD\_COMMIT 提交配置。
-
-## 3.4 RELOAD\_SHADOW\_H Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x0C        |
-| Access      | RW          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit  | Field                  | Access | Description               |
-| ---- | ---------------------- | ------ | ------------------------- |
-| 31:0 | RELOAD\_SHADOW\[63:32] | RW     | Reload Shadow High 32-bit |
-
-功能要求：
-
-1. 软件通过该寄存器配置 Reload Shadow 高 32 位。
-
-2. COUNTER\_WIDTH 小于等于 32 时，该寄存器不实现有效字段。
-
-3. 未实现字段读 0，写入忽略。
-
-4. COUNTER\_WIDTH 大于 32 时，高位有效范围由 COUNTER\_WIDTH 决定。
-
-## 3.5 ACTIVE\_RELOAD\_L Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x10        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-| Bit  | Field                 | Access | Description              |
-| ---- | --------------------- | ------ | ------------------------ |
-| 31:0 | ACTIVE\_RELOAD\[31:0] | RO     | Active Reload Low 32-bit |
-
-功能要求：
-
-1. 软件只允许读取。
-
-2. Active Reload 由硬件更新。
-
-3. 不允许软件直接修改 Active Reload。
-
-4. Active Reload 表示当前实际生效的定时周期。
-
-## 3.6 ACTIVE\_RELOAD\_H Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x14        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-| Bit  | Field                  | Access | Description               |
-| ---- | ---------------------- | ------ | ------------------------- |
-| 31:0 | ACTIVE\_RELOAD\[63:32] | RO     | Active Reload High 32-bit |
-
-COUNTER\_WIDTH 小于等于 32 时，读 0。
-
-## 3.7 COUNTER\_L Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x18        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-| Bit  | Field          | Access | Description        |
-| ---- | -------------- | ------ | ------------------ |
-| 31:0 | COUNTER\[31:0] | RO     | Counter Low 32-bit |
-
-功能要求：
-
-1. 软件只允许读取。
-
-2. Counter 由硬件控制。
-
-3. Counter 采用向下计数。
-
-4. Counter 达到 1 时产生 Event。
-
-5. Disable 后 Counter 清零。
-
-6. Counter 采用 Snapshot 数据读取机制，详见 COUNTER\_SNAPSHOT。
-
-## 3.8 COUNTER\_H Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x1C        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-| Bit  | Field           | Access | Description         |
-| ---- | --------------- | ------ | ------------------- |
-| 31:0 | COUNTER\[63:32] | RO     | Counter High 32-bit |
-
-COUNTER\_WIDTH 小于等于 32 时，读 0。
-
-## 3.9 INT\_EN Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x20        |
-| Access      | RW          |
-| Reset Value | 0x00000000  |
-
-| Bit  | Field    | Access | Reset | Description      |
-| ---- | -------- | ------ | ----- | ---------------- |
-| 31:1 | Reserved | RO     | 0     | Reserved         |
-| 0    | INT\_EN  | RW     | 0     | Interrupt Enable |
-
-功能要求：
-
-* 0：禁止 IRQ 输出。
-
-* 1：允许 IRQ 输出。
-
-* 不影响 Counter 计数。
-
-* 不影响 Event 产生。
-
-* 不影响 Pending Counter 更新。
-
-IRQ 逻辑：
-
-`IRQ = (PENDING_CNT != 0) && INT_EN`
-
-V1.0 不支持独立的 Overflow IRQ。
-
-## 3.10 PENDING\_CNT Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x24        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit                       | Field        | Access | Description         |
-| ------------------------- | ------------ | ------ | ------------------- |
-| 31:PENDING\_COUNT\_WIDTH  | Reserved     | RO     | 0                   |
-| PENDING\_COUNT\_WIDTH-1:0 | PENDING\_CNT | RO     | Pending Event Count |
-
-功能要求：
-
-1. Timer Event 发生时加 1。
-
-2. 有效 Acknowledge 时减 1。
-
-3. 最大值为 `2^PENDING_COUNT_WIDTH - 1`。
-
-4. 达到最大值后采用饱和计数。
-
-5. 溢出时置位 PEND\_OVF。
-
-6. 不允许下溢。
-
-7. 不允许回绕。
-
-8. Event 与 Acknowledge 同周期发生时，按照 Event 优先规则处理。
-
-## 3.11 PENDING\_ACK Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x28        |
-| Access      | WO          |
-| Reset Value | N/A         |
-
-### Bit Definition
-
-| Bit  | Field    | Access | Description           |
-| ---- | -------- | ------ | --------------------- |
-| 31:1 | Reserved | -      | Reserved              |
-| 0    | ACK      | WO     | Acknowledge One Event |
-
-操作定义：
-
-| Write Value | Description           |
-| ----------- | --------------------- |
-| 0           | No Operation          |
-| 1           | Acknowledge One Event |
-
-功能要求：
-
-1. ACK = 1 时确认一个 Pending Event。
-
-2. Pending Counter 大于 0 时减 1。
-
-3. Pending Counter 为 0 时保持不变。
-
-4. 不支持一次清除多个 Pending Event。
-
-5. 不清除 PEND\_OVF。
-
-6. 同周期 Event 与 ACK 发生时，Event 优先。
-
-## 3.12 ERR\_STATUS Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x2C        |
-| Access      | RO          |
-| Reset Value | 0x00000000  |
-
-### Bit Definition
-
-| Bit  | Field     | Access | Reset | Description                |
-| ---- | --------- | ------ | ----- | -------------------------- |
-| 31:3 | Reserved  | RO     | 0     | Reserved                   |
-| 2    | PEND\_OVF | RO     | 0     | Pending Counter Overflow   |
-| 1    | CFG\_ERR  | RO     | 0     | Configuration Error        |
-| 0    | REL\_ERR  | RO     | 0     | Reload Configuration Error |
-
-功能要求：
-
-**REL\_ERR**
-
-以下情况置位：
-
-* 提交的 Reload Value 为 0。
-
-* 提交的 Reload Value 超出 COUNTER\_WIDTH 可表示范围。
-
-* 启动 Timer 时不存在有效 Active Reload。
-
-**CFG\_ERR**
-
-以下情况置位：
-
-* Timer Running 期间尝试修改 MODE。
-
-**PEND\_OVF**
-
-以下情况置位：
-
-* Pending Counter 已达到最大值。
-
-* 新 Timer Event 到来，导致无法继续记录未确认事件数量。
-
-所有错误状态均为 Sticky Status。
-
-## 3.13 ERR\_CLEAR Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x30        |
-| Access      | WO          |
-| Reset Value | N/A         |
-
-### Bit Definition
-
-| Bit  | Field          | Access | Description               |
-| ---- | -------------- | ------ | ------------------------- |
-| 31:3 | Reserved       | -      | Reserved                  |
-| 2    | PEND\_OVF\_CLR | WO     | Clear Pending Overflow    |
-| 1    | CFG\_ERR\_CLR  | WO     | Clear Configuration Error |
-| 0    | REL\_ERR\_CLR  | WO     | Clear Reload Error        |
-
-采用 W1C 机制：
-
-| Write Value | Description                |
-| ----------- | -------------------------- |
-| 0           | No Operation               |
-| 1           | Clear Corresponding Status |
-
-功能要求：
-
-1. 每个错误状态独立清除。
-
-2. 清除 PEND\_OVF 不影响 Pending Counter。
-
-3. 清除 CFG\_ERR 不影响 MODE。
-
-4. 清除 REL\_ERR 不影响 Active Reload。
-
-5. 软件不得直接写 ERR\_STATUS。
-
-当硬件置位和软件清除同周期发生时，硬件置位优先。
-
-## 3.14 RELOAD\_COMMIT Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x34        |
-| Access      | WO          |
-| Reset Value | N/A         |
-
-### Bit Definition
-
-| Bit  | Field    | Access | Description          |
-| ---- | -------- | ------ | -------------------- |
-| 31:1 | Reserved | -      | Reserved             |
-| 0    | COMMIT   | WO     | Commit Reload Shadow |
-
-操作定义：
-
-| Write Value | Description          |
-| ----------- | -------------------- |
-| 0           | No Operation         |
-| 1           | Commit Reload Shadow |
-
-### Functional Description
-
-RELOAD\_COMMIT 用于提交完整 Reload Shadow 配置。
-
-软件写入 RELOAD\_SHADOW\_L/H 后，必须写入 COMMIT = 1 才能使配置生效。
-
-**Channel Disabled 时：**
-
-1. 硬件读取完整 Shadow Value。
-
-2. 检查 Reload Value 是否合法。
-
-3. 合法时更新 Active Reload。
-
-4. 非法时保持原 Active Reload 不变。
-
-5. 非法时置位 REL\_ERR。
-
-6. 不合法的配置不得启动 Timer。
-
-**Channel Running 时：**
-
-1. 软件提交 Reload Shadow。
-
-2. 硬件检查完整 Shadow Value。
-
-3. 合法时将其保存到 Pending Reload Register。
-
-4. 当前计数周期继续使用原 Active Reload。
-
-5. 下一次 Timer Event 发生时，将 Pending Reload 更新到 Active Reload。
-
-6. Event 与 Active Reload 更新在同一个时钟沿执行。
-
-7. 下一周期使用新的 Active Reload。
-
-### Multiple Commit Handling
-
-当 Running 状态下多次执行 COMMIT：
-
-* 每次 COMMIT 均检查对应的完整 Shadow Value。
-
-* 最后一次成功提交的合法值覆盖之前尚未生效的 Pending Reload。
-
-* 非法提交不得破坏之前已经提交的有效 Pending Reload。
-
-* RELOAD\_PENDING 保持有效，直到配置真正生效。
-
-### Commit Priority
-
-如果 COMMIT 和 Timer Event 在同一个时钟周期发生：
-
-* 当前 Event 使用此前已经提交的 Pending Reload（如果存在）。
-
-* 本周期新提交的配置进入 Pending Reload。
-
-* 新配置在后续有效边界生效。
-
-对于 One-shot Mode，如果 COMMIT 与完成 Event 同周期发生，新配置保留为 Pending Reload，并在下一次启动时应用。
-
-### Reload Value Validation
-
-合法条件：
-
-`RELOAD_VALUE != 0`
-
-并且：
-
-`RELOAD_VALUE <= (2^COUNTER_WIDTH - 1)`
-
-对于 COUNTER\_WIDTH = 64，最大值为 64'hFFFF\_FFFF\_FFFF\_FFFF。
-
-## 3.15 COUNTER\_SNAPSHOT Register
-
-| Attribute   | Description |
-| ----------- | ----------- |
-| Offset      | 0x38        |
-| Access      | WO          |
-| Reset Value | N/A         |
-
-### Bit Definition
-
-| Bit  | Field     | Access | Description              |
-| ---- | --------- | ------ | ------------------------ |
-| 31:1 | Reserved  | -      | Reserved                 |
-| 0    | SNAP\_REQ | WO     | Counter Snapshot Request |
-
-操作定义：
-
-| Write Value | Description             |
-| ----------- | ----------------------- |
-| 0           | No Operation            |
-| 1           | Capture Current Counter |
-
-### Functional Description
-
-COUNTER\_SNAPSHOT 用于保证软件读取 64-bit Counter 时的数据一致性。
-
-操作流程：
-
-1. 软件写入 SNAP\_REQ = 1。
-
-2. 硬件将当前 Counter 值锁存到 Snapshot Register。
-
-3. 硬件置位 STATUS.SNAP\_VALID。
-
-4. 软件读取 COUNTER\_L。
-
-5. 软件读取 COUNTER\_H。
-
-6. 两个寄存器返回同一次 Snapshot 的数据。
-
-要求：
-
-* Snapshot 操作不得影响 Timer 计数。
-
-* Snapshot 操作不得影响 Event 产生。
-
-* Snapshot 操作不得影响 Pending Counter。
-
-* Snapshot 数据在下一次 Snapshot 请求前保持不变。
-
-* Snapshot 有效时，COUNTER\_L/H 读取 Snapshot Data。
-
-* Snapshot 无效时，COUNTER\_L/H 读取实时 Counter。
-
-* Reset 后 SNAP\_VALID 清零。
-
-* 每次新的 Snapshot 请求更新 Snapshot Data。
-
-# 4. Reset Value Summary
-
-| Register          | Reset Value |
-| ----------------- | ----------- |
-| CTRL              | 0x00000000  |
-| STATUS            | 0x00000000  |
-| RELOAD\_SHADOW\_L | 0x00000000  |
-| RELOAD\_SHADOW\_H | 0x00000000  |
-| ACTIVE\_RELOAD\_L | 0x00000000  |
-| ACTIVE\_RELOAD\_H | 0x00000000  |
-| COUNTER\_L        | 0x00000000  |
-| COUNTER\_H        | 0x00000000  |
-| INT\_EN           | 0x00000000  |
-| PENDING\_CNT      | 0x00000000  |
-| ERR\_STATUS       | 0x00000000  |
-| Pending Reload    | 0x00000000  |
-| Snapshot Data     | 0x00000000  |
-
-WO 寄存器没有可读取的复位值。
-
-复位后：
-
-* 所有 Channel 进入 IDLE。
-
-* ENABLE 清零。
-
-* BUSY 清零。
-
-* SNAP\_VALID 清零。
-
-* RELOAD\_PENDING 清零。
-
-* Pending Counter 清零。
-
-* 所有 Error Status 清零。
-
-* IRQ 输出无效。
-
-# 5. Software Programming Model
-
-## 5.1 One-shot Mode
+## 2. IP Overview
+
+### 2.1 IP Description
+
+APB Timer (TIMER) 是一个面向片上系统的通用可编程定时器 IP，包含 **4 个相互独立的 32-bit 递减计数通道**。
+每个通道提供：
+
+- 32-bit 重载值寄存器（LOAD_COUNT）
+- 32-bit 当前计数值寄存器（CURRENT_VALUE）
+- 3-bit 控制寄存器（EN / MODE / INT_MASK）
+- 中断状态（INT_STATUS）与读清零寄存器（INT_CLEAR）
+- 独立的中断输出 `timer_int[n]`
+
+IP 通过一个 **APB 从接口**（无 PREADY/PSLVERR，零等待）进行寄存器访问。4 个通道共享同一套 APB
+寄存空间，并提供全局的 4-bit 中断汇总（TIMER_INT）、原始中断状态（RAW_STATUS）和全局读清零
+（CLEAR_ALL）寄存器。
+
+本 IP 为可复用既有 RTL（`04_RTL/peripheral/timer.v`）的规格化描述，替代早期从零设计的 GPT V1.0 规划版本。
+
+### 2.2 IP Features
+
+| No. | Feature | Description |
+| --- | ------- | ----------- |
+| 1   | 4 独立通道 | Channel 1 ~ Channel 4，完全独立计数与中断 |
+| 2   | 32-bit 递减计数器 | 计数到 0 产生定时事件并重载 |
+| 3   | 两种计数模式 | MODE=0：自由重载 0xFFFF_FFFF；MODE=1：重载 LOAD_COUNT |
+| 4   | 通道使能控制 | EN=0 停止计数（计数值保持）；EN=1 运行；0→1 装载初值 |
+| 5   | 中断状态锁存 | 定时事件锁存到通道 raw 中断状态 |
+| 6   | 独立中断屏蔽 | 每通道 INT_MASK 控制 `timer_int[n]` 输出 |
+| 7   | 读清零 | 读通道 INT_CLEAR 清除该通道 raw 状态；读全局 CLEAR_ALL 清除所有通道 raw 状态 |
+| 8   | 全局状态汇总 | 0xA0 TIMER_INT（屏蔽后状态）、0xA8 RAW_STATUS（原始锁存状态） |
+| 9   | APB 从接口 | 32-bit 寄存器访问，setup/access 两拍完成，无等待/错误响应 |
+| 10  | 异步低有效复位 | presetn 异步断言，寄存器/计数器复位到确定值 |
+
+### 2.3 IP Block Diagram
 
 ```
-/* Configure reload shadow */
-GPT_CH0_RELOAD_SHADOW_L = 1000;
-GPT_CH0_RELOAD_SHADOW_H = 0;
-
-/* Commit reload configuration */
-GPT_CH0_RELOAD_COMMIT = 1;
-
-/* Configure one-shot mode */
-GPT_CH0_CTRL = 0x00000000;
-
-/* Enable interrupt */
-GPT_CH0_INT_EN = 1;
-
-/* Start timer */
-GPT_CH0_CTRL = 0x00000001;
-
-/* Wait for timer interrupt */
-
-/* Acknowledge one event */
-GPT_CH0_PENDING_ACK = 1;
+                         +----------------------------------------------------+
+                         |                     timer                          |
+                         |                                                    |
+  pclk  ---------------->|  +------------------+                              |
+  presetn -------------->|  |  APB Slave       |       +-------------------+  |
+  psel ----------------->|  |  (addr decode    |------>| Channel 1 counter |--+--> timer_int[0]
+  penable -------------->|  |   paddr[7:2])    |       |  LOAD/CTRL/RAW    |  |    |
+  pwrite --------------->|  |                  |       +-------------------+  |    |
+  paddr[15:0] ---------->|  |  write: access   |                              |    |
+  pwdata[31:0] --------->|  |  read : setup    |       +-------------------+  |    |
+                         |  +------------------+------>| Channel 2 counter |--+--> timer_int[1]
+  prdata[31:0] <---------|          ^                   +-------------------+  |    |
+                         |          |                   ...                     |    |
+                         |          |                   +-------------------+  |    |
+                         |          +-------------------| Channel 4 counter |--+--> timer_int[3]
+                         |                              +-------------------+       |
+                         |   Global: TIMER_INT (0xA0), CLEAR_ALL (0xA4), RAW_STATUS (0xA8)
+                         +----------------------------------------------------+
 ```
 
-## 5.2 Periodic Mode
+每个 Channel 内部结构（4 份相同）：
 
 ```
-/* Configure reload shadow */
-GPT_CH0_RELOAD_SHADOW_L = 1000;
-GPT_CH0_RELOAD_SHADOW_H = 0;
-
-/* Commit reload configuration */
-GPT_CH0_RELOAD_COMMIT = 1;
-
-/* Configure periodic mode */
-GPT_CH0_CTRL = 0x00000002;
-
-/* Enable interrupt */
-GPT_CH0_INT_EN = 1;
-
-/* Start timer */
-GPT_CH0_CTRL = 0x00000003;
+  APB write -> LOAD_COUNT[31:0]   CTRL[2:0] (INT_MASK, MODE, EN)
+                   |                 |
+                   v                 v
+             +----------------------------------+
+             |  counter[31:0]  (down counter)   |---> CURRENT_VALUE (RO)
+             |  load on EN rising or count==0   |
+             +------------------+---------------+
+                                | terminal pulse (counter==0)
+                                v
+                       raw_int_status (sticky, latched when EN=1)
+                                |
+                                +--- AND (!INT_MASK) ---> timer_int[n]
 ```
 
-## 5.3 Runtime Reload Update
+### 2.4 IP Position in SoC
 
-```
-/* Write new reload value */
-GPT_CH0_RELOAD_SHADOW_L = 2000;
-GPT_CH0_RELOAD_SHADOW_H = 0;
+本 IP 为 APB 从设备，另输出 4 路中断信号。IP 在系统中的基地址、APB 互连、时钟源以及中断
+路由（连接到哪个中断控制器、使用哪个中断号）属于系统集成信息，在 Interface Specification /
+SoC Integration Specification 中定义，本文档不做绑定。
 
-/* Commit new configuration */
-GPT_CH0_RELOAD_COMMIT = 1;
+### 2.5 IP Boundary
 
-/* New reload takes effect at next event boundary */
-```
+| Included Features | Excluded Features |
+| ----------------- | ----------------- |
+| 4 通道 32-bit 递减定时器 | APB Master / APB Bridge / 总线互连 |
+| APB 从寄存器接口（无 PREADY/PSLVERR） | 中断控制器及中断汇聚逻辑 |
+| 通道使能/模式/屏蔽控制 | 时钟分频器 / 预分频器（prescaler） |
+| 通道与全局中断状态、读清零 | 64-bit 计数器（原 GPT 规划的 L/H 拆分寄存器） |
+| 全局中断汇总与 raw 状态 | Reload Shadow/Commit、Pending Counter、Error Status、Snapshot（早期 GPT 规划功能，已裁剪） |
+| 异步复位 | 看门狗（Watchdog）功能、低功耗/时钟门控 |
 
-## 5.4 Counter Read
+***
 
-```
-/* Request snapshot */
-GPT_CH0_COUNTER_SNAPSHOT = 1;
+## 3. Configuration and Parameters
 
-/* Read stable counter value */
-counter_low  = GPT_CH0_COUNTER_L;
-counter_high = GPT_CH0_COUNTER_H;
+当前 RTL 模块 `timer` **没有编译期参数（parameter）**，以下为固定架构常量：
 
-/* Combine into 64-bit value */
-counter_value = ((uint64_t)counter_high << 32)
-                | counter_low;
-```
+| Item | Value | Description |
+| ---- | ----- | ----------- |
+| TIMER_CHANNEL_NUM | 4 (fixed) | 通道数量，固定 4 路 |
+| COUNTER_WIDTH | 32-bit (fixed) | 递减计数器与重载值位宽 |
+| CTRL_WIDTH | 3-bit (fixed) | EN / MODE / INT_MASK |
+| REG_WIDTH | 32-bit (fixed) | 所有可访问寄存器数据位宽 |
+| REG_ALIGN | 4 Bytes | 寄存器 4 字节对齐访问 |
+| CHANNEL_STRIDE | 0x14 (20 Bytes) | 相邻通道寄存器组地址间隔 |
+| ADDR_PORT_WIDTH | 16-bit | 输入端口 `paddr[15:0]`，内部仅译码 `paddr[7:2]` |
+| ADDR_DECODE_WINDOW | 0x00 – 0xFF | 8-bit 相对偏移空间（见 5.1 地址映射） |
 
-## 5.5 Pending Event Acknowledge
+### 3.1 Configuration Constraints
 
-```
-pending = GPT_CH0_PENDING_CNT;
+1. 通道数量固定为 4，不支持裁剪；
+2. 计数器位宽固定为 32-bit，不支持 64-bit 扩展；
+3. 无软件可配置预分频器，计数节拍为 `pclk`；
+4. 通道寄存器步长固定为 0x14（不是 0x40）；
+5. 所有通道行为完全一致，共享参数固定。
 
-if (pending > 0) {
-    GPT_CH0_PENDING_ACK = 1;
-}
-```
+### 3.2 Supported Configurations
 
-## 5.6 Error Status Clear
+- 唯一固定配置：4 通道、32-bit 计数器、APB 32-bit 数据宽度。
 
-```
-err = GPT_CH0_ERR_STATUS;
+### 3.3 Unsupported Configurations
 
-/* Clear all error flags */
-GPT_CH0_ERR_CLEAR = 0x00000007;
-```
+- 非 4 通道配置、非 32-bit 计数器配置不支持（RTL 无参数化实现）；
+- 早期 GPT V1.0 规划中的 8–64-bit 计数器、Pending Counter 位宽参数等均不实现。
 
-# 6. Register Access Constraints
+***
 
-| ID            | Requirement                          |
-| ------------- | ------------------------------------ |
-| REG\_REQ\_001 | 所有寄存器宽度为 32-bit                      |
-| REG\_REQ\_002 | 所有寄存器地址 4-byte 对齐                    |
-| REG\_REQ\_003 | 4 个 Channel 地址空间独立                   |
-| REG\_REQ\_004 | Reserved 位读 0、写忽略                    |
-| REG\_REQ\_005 | Active Reload 仅支持 RO                 |
-| REG\_REQ\_006 | Counter 仅支持 RO                       |
-| REG\_REQ\_007 | Pending Counter 仅支持 RO               |
-| REG\_REQ\_008 | Pending ACK 采用 WO                    |
-| REG\_REQ\_009 | Error Clear 采用 WO/W1C 语义             |
-| REG\_REQ\_010 | Reload Value 不允许为 0                  |
-| REG\_REQ\_011 | 64-bit Reload Value 拆分为两个 32-bit 寄存器 |
-| REG\_REQ\_012 | 64-bit Counter 支持 Snapshot           |
-| REG\_REQ\_013 | Shadow Reload 必须通过 COMMIT 提交         |
-| REG\_REQ\_014 | 非法 Reload 不得更新 Active Reload         |
-| REG\_REQ\_015 | 运行期间 Reload 更新必须在 Event 边界生效         |
-| REG\_REQ\_016 | 未实现的高位必须读 0                          |
-| REG\_REQ\_017 | 软件不得直接修改硬件状态寄存器                      |
-| REG\_REQ\_018 | 不同 Channel 之间不得相互影响                  |
+## 4. Functional Specification
 
-# 7. Hardware and Software Priority
+### 4.0 Interface Summary
 
-本节统一规定寄存器相关操作的优先级。
+| Signal | Dir | Width | Description |
+| ------ | --- | ----- | ----------- |
+| `pclk` | I | 1 | APB 时钟，所有寄存器/计数器在该时钟上升沿更新 |
+| `presetn` | I | 1 | 低有效复位，异步断言（`posedge pclk or negedge presetn`） |
+| `psel` | I | 1 | APB 从设备选择 |
+| `penable` | I | 1 | APB 访问阶段指示 |
+| `pwrite` | I | 1 | 1=写，0=读 |
+| `paddr` | I | 16 | APB 字节地址；内部仅使用 `paddr[7:2]` 作为字索引 |
+| `pwdata` | I | 32 | APB 写数据 |
+| `prdata` | O | 32 | APB 读数据（读周期返回） |
+| `timer_int` | O | 4 | 4 通道中断输出；bit0=Channel1 … bit3=Channel4 |
 
-## 7.1 Timer Control Priority
+说明：接口不实现 `PREADY` 与 `PSLVERR`（与 APB2/APB3 零等待从设备兼容），所有访问均在
+setup + access 两个周期内完成，不产生总线错误响应。
 
-同一个时钟周期内：
+### 4.1 Function Description
 
-1. Reset。
+1. **计数功能**：每个通道包含一个 32-bit 递减计数器，每个 `pclk` 周期（EN=1 且非装载周期）减 1。
+2. **初值装载**：以下两种情况在时钟上升沿装载计数器：
+   - EN 上升沿（`EN=1 && EN_prev=0`，即通道从停止变为运行）；
+   - 计数器当前值为 0（`counter == 0`，即计数到终点/重载）。
+   装载值取决于 MODE：MODE=1 装载 `LOAD_COUNT`；MODE=0 装载 `0xFFFF_FFFF`。
+3. **定时事件与中断**：计数器为 0 时内部产生 1 拍 `interrupt` 脉冲；当 EN=1 时锁存到通道
+   `raw_int_status`（粘滞），并可通过 `timer_int[n] = raw_int_status && !INT_MASK` 输出。
+4. **停止与重启**：EN=0 时计数器保持当前值不变；`raw_int_status` 强制清零；
+   重新使能（EN 0→1）时按 MODE 重新装载初值。
+5. **寄存器访问**：APB 写操作在 access 周期（`psel && pwrite && penable`）生效；
+   APB 读操作数据在 setup 周期（`psel && !pwrite && !penable`）采样到 `prdata`，
+   并在 access 周期由总线主设备读取。
+6. **读清零副作用**：读通道 INT_CLEAR 或全局 CLEAR_ALL 时，对应 raw 中断状态被清除
+   （详见 4.7 与 4.9）。
 
-2. Software Disable。
+### 4.2 Functional Requirements
 
-3. Hardware One-shot Complete。
+| Requirement ID | Function | Description | Priority |
+| -------------- | -------- | ----------- | -------- |
+| TIMER-001 | 通道独立计数 | 4 个通道各自拥有独立 LOAD_COUNT/CTRL/计数器/raw 状态，互不影响 | High |
+| TIMER-002 | 递减计数 | EN=1 且 counter>0 时每 `pclk` 周期 counter-1 | High |
+| TIMER-003 | EN 上升沿装载 | EN 0→1 后的第一个有效时钟沿按 MODE 装载初值 | High |
+| TIMER-004 | 零值重载 | counter 计数到 0 时下一拍重载（MODE=1→LOAD_COUNT，MODE=0→0xFFFF_FFFF） | High |
+| TIMER-005 | 定时事件脉冲 | counter==0 时内部产生单周期 interrupt 脉冲 | High |
+| TIMER-006 | raw 状态锁存 | EN=1 时 interrupt 脉冲将 raw_int_status 置 1 并保持 | High |
+| TIMER-007 | 中断屏蔽 | `timer_int[n] = raw_int_status[n] && !CTRL.INT_MASK` | High |
+| TIMER-008 | 读清通道中断 | 读通道 INT_CLEAR（offset +0x0C）清除该通道 raw 状态 | High |
+| TIMER-009 | 读清全部中断 | 读全局 CLEAR_ALL（0xA4）清除 4 个通道 raw 状态 | Medium |
+| TIMER-010 | 全局状态寄存器 | 0xA0 返回屏蔽后中断向量，0xA8 返回原始锁存状态 | Medium |
+| TIMER-011 | 停止保持 | EN=0 时计数器保持当前值；raw 状态被强制清 0 | High |
+| TIMER-012 | 运行中改配置 | 运行中写 LOAD_COUNT/MODE 在下次重载时生效（无 shadow/commit、无错误标志） | Medium |
+| TIMER-013 | APB 访问 | 写于 access 周期生效；读数据于 setup 周期采样、access 周期有效；无等待 | High |
+| TIMER-014 | 地址译码 | 仅译码 `paddr[7:2]`；`paddr[1:0]` 忽略；高位不参与译码（存在镜像） | Medium |
+| TIMER-015 | 保留位行为 | 保留位/未实现位读 0，写忽略（寄存器写只取有效低位） | High |
+| TIMER-016 | 未映射访问 | 未映射偏移写忽略，读返回未定义（RTL 驱动 32'bx） | Low |
+| TIMER-017 | 复位 | presetn=0 时各寄存器/计数器恢复复位值，timer_int=0 | High |
+| TIMER-018 | 硬件置位优先 | 同周期新中断事件置位与读清零冲突时，raw 状态保持/变为 1（置位优先） | Medium |
 
-4. Software Enable。
+### 4.3 Operating Flow
 
-5. Normal Counter Operation。
+典型工作流程（以 Channel n，MODE=1 周期模式为例）：
+
+1. 软件写 `LOAD_COUNT` = N（N ≥ 1）；
+2. 软件写 `CTRL`：`INT_MASK`、`MODE=1`、`EN=1`（例如 0x3）；
+3. 下一拍硬件在 EN 上升沿装载 `counter = N`；
+4. 计数器每拍递减：N → N-1 → … → 1 → 0；
+5. counter==0 的下一拍重载 `counter = N` 并产生单周期 interrupt 脉冲；
+6. raw_int_status 在 interrupt 脉冲的下一拍（相对计数器装载再延迟一拍锁存路径）置 1；
+   若 INT_MASK=0，则 `timer_int[n]` 拉高；
+7. 软件读 `INT_CLEAR`（或 `CLEAR_ALL`）清除 raw 状态，`timer_int[n]` 拉低；
+8. 之后每 `N+1` 个 `pclk` 周期重复一次定时事件（若软件每次及时清除，可观察到周期为
+   N+1 拍的脉冲）。
+
+### 4.4 State Machine
+
+单通道行为可视为如下状态：
+
+| State | Description | Entry Condition | Exit Condition |
+| ----- | ----------- | --------------- | -------------- |
+| DISABLED | EN=0，计数器保持，raw 状态为 0 | 复位后或写 CTRL.EN=0 | 写 CTRL.EN=1（进入 RUNNING 并装载） |
+| RUNNING | EN=1，counter>0，每拍递减 | EN 0→1 装载后，或重载后 | counter 计数到 0（进入 TERMINAL）或写 EN=0 |
+| TERMINAL/RELOAD | counter==0，产生 interrupt 脉冲并重载 | RUNNING 中 counter 减到 0 | 下一拍自动回到 RUNNING（MODE=0/1 对应装载值） |
+
+说明：TERMINAL 为单周期状态，硬件自动重载，不需要软件干预；一旦 counter==0 且 EN=1
+即触发 TIMER-004/005/006。
+
+### 4.5 State Transition
+
+1. **复位**：任意状态 → DISABLED（counter=0xFFFF_FFFF，raw=0，LOAD_COUNT=0，CTRL=0）。
+2. **DISABLED → RUNNING**：写 CTRL.EN=1，经 `timer_enable_flop` 检测到上升沿后装载初值。
+3. **RUNNING → DISABLED**：写 CTRL.EN=0；从下一拍起计数停止，raw 状态清零。
+4. **RUNNING → TERMINAL → RUNNING**：counter==0 触发内部 interrupt 脉冲与自动重载；
+   若此时软件写 CTRL.EN=0，则写操作生效后下一拍进入 DISABLED。
+5. **MODE 修改**：运行中修改 MODE 不立即改变当前计数，仅在下次重载（counter==0 或
+   EN 上升沿）时按新 MODE 装载。
+6. **LOAD_COUNT 修改**：运行中修改 LOAD_COUNT 不立即改变当前计数，下次重载时使用新值。
+
+### 4.6 Data Processing
+
+- 计数器递减：`counter <= counter - 1`（32-bit 无符号递减，不产生异常）。
+- 重载判定：`load_cnt_en = (EN && !EN_prev) || (counter == 0)`；
+  `counter <= load_cnt_en ? (MODE ? LOAD_COUNT : 32'hFFFF_FFFF) : (EN ? counter - 1 : counter)`。
+- 内部事件脉冲：`interrupt <= (counter == 0) ? 1'b1 : 1'b0`（寄存器输出，单周期）。
+- raw 状态：`EN=1` 时若 `interrupt=1` 则置 1；否则若读清零命中则清 0；`EN=0` 时清 0。
+- 中断输出：`timer_int[n] = raw_int_status[n] && !CTRL.INT_MASK`。
+
+### 4.7 Concurrency Behavior
+
+1. **硬件置位 vs 软件清零**：在同一 `pclk` 上升沿，若某通道既有新的定时事件置位
+   （`interrupt=1`）又有读清零（INT_CLEAR 或 CLEAR_ALL），则 raw_int_status 置 1
+   （硬件置位优先，RTL 中 `if(interrupt) raw<=1 else if(clear) raw<=0`）。
+2. **写 CTRL.EN=0 与定时事件同拍**：写操作在时钟沿更新 `control_reg`；raw 状态更新使用
+   更新前的 EN 值。因此禁用拍之后的下一个 `pclk` 沿 raw 状态清零（最多延迟 1 拍）。
+3. **运行中写 LOAD_COUNT / MODE / INT_MASK**：
+   - `INT_MASK` 立即生效于 `timer_int` 组合输出；
+   - `LOAD_COUNT` 与 `MODE` 在下次重载时生效；
+   - 运行中修改不产生任何错误标志（无 CFG_ERR/REL_ERR 机制）。
+4. **多通道并发**：4 个通道完全独立，可同时运行；全局 `CLEAR_ALL` 读操作同时清除所有
+   使能通道的 raw 状态（对同周期有新事件的通道，置位优先）。
+5. **APB 写与读不可同时发生**：APB 协议单一访问；读清零与写寄存器互斥。
+
+### 4.8 Backpressure Behavior
+
+本 IP 无 `PREADY` 端口，APB 访问固定为 setup + access 两拍完成，不插入等待周期，
+不存在 backpressure。计数器运行与 APB 访问并行，互不阻塞。
+
+### 4.9 Error Handling
+
+| Error ID | Error Condition | Expected Behavior | Recovery Method |
+| -------- | --------------- | ----------------- | --------------- |
+| ERR-001 | 访问未映射偏移（0x50–0x9C、0xAC–0xFF 等） | 写操作忽略（不修改任何寄存器）；读操作 RTL 默认驱动 `prdata = 32'bx`（未定义），软件不得依赖 | 软件只访问已定义寄存器；如需健壮性可在 Driver 层规避 |
+| ERR-002 | LOAD_COUNT=0 且 MODE=1 | 计数器装载 0 后每拍满足 `counter==0`，interrupt 持续为 1、raw 持续置位（等效零周期定时），无错误标志 | 软件约束：MODE=1 时应保证 LOAD_COUNT ≥ 1 |
+| ERR-003 | 写只读寄存器 / 写保留位 | 忽略（不产生副作用、不产生错误响应） | 软件不应依赖 |
+| ERR-004 | 读只读清零寄存器（INT_CLEAR / CLEAR_ALL） | 返回 0；同时触发对应 raw 状态清除（读副作用） | 如需保留中断状态，避免误读这两个偏移 |
+| ERR-005 | 通道未使能时读清零 | raw 状态本身已为 0（EN=0 强制清零），读操作无额外效果 | - |
+| ERR-006 | 本 IP 无总线错误响应端口（无 PSLVERR） | 非法访问不会上报总线错误 | 由系统互连/软件规范约束 |
+
+说明：本 IP 不实现独立的 ERR_STATUS / ERR_CLEAR 寄存器，也没有错误中断。
+
+***
+
+## 5. Register Specification
+
+### 5.1 Register Map
+
+寄存器偏移为 **IP 相对偏移**（32-bit 字对齐）。通道 n（n = 1..4）基地址：
+
+`CH_BASE(n) = (n - 1) × 0x14`，即 Channel1=0x00，Channel2=0x14，Channel3=0x28，Channel4=0x3C。
+
+| Offset | Register Name | Width | Access | Reset Value | Description |
+| ------ | ------------- | ----- | ------ | ----------- | ----------- |
+| 0x00 | LOAD_COUNT (Ch1) | 32 | RW | 0x00000000 | Channel 1 重载计数值 |
+| 0x04 | CURRENT_VALUE (Ch1) | 32 | RO | 0xFFFFFFFF | Channel 1 当前计数值 |
+| 0x08 | CTRL (Ch1) | 32 | RW | 0x00000000 | Channel 1 控制寄存器 |
+| 0x0C | INT_CLEAR (Ch1) | 32 | RO (读清零) | 0x00000000 | Channel 1 中断清除（读副作用） |
+| 0x10 | INT_STATUS (Ch1) | 32 | RO | 0x00000000 | Channel 1 屏蔽后中断状态 |
+| 0x14–0x24 | Channel 2 寄存器组 | - | - | - | 布局同 Channel 1（+0x14 偏移） |
+| 0x28–0x38 | Channel 3 寄存器组 | - | - | - | 布局同 Channel 1（+0x28 偏移） |
+| 0x3C–0x4C | Channel 4 寄存器组 | - | - | - | 布局同 Channel 1（+0x3C 偏移） |
+| 0x50–0x9C | 未映射 | - | - | - | 写忽略，读未定义（RTL 32'bx） |
+| 0xA0 | TIMER_INT | 32 | RO | 0x00000000 | 全局 4 通道屏蔽后中断状态汇总 |
+| 0xA4 | CLEAR_ALL | 32 | RO (读清零) | 0x00000000 | 全局中断清除（读副作用），读返回 0 |
+| 0xA8 | RAW_STATUS | 32 | RO | 0x00000000 | 全局 4 通道原始锁存中断状态 |
+| 0xAC–0xFF | 未映射 | - | - | - | 写忽略，读未定义（RTL 32'bx） |
+
+各通道寄存器偏移（Channel n，n=1..4）：
+
+| Channel | Base | LOAD_COUNT | CURRENT_VALUE | CTRL | INT_CLEAR | INT_STATUS |
+| ------- | ---- | ---------- | ------------- | ---- | --------- | ---------- |
+| Channel 1 | 0x00 | 0x00 | 0x04 | 0x08 | 0x0C | 0x10 |
+| Channel 2 | 0x14 | 0x14 | 0x18 | 0x1C | 0x20 | 0x24 |
+| Channel 3 | 0x28 | 0x28 | 0x2C | 0x30 | 0x34 | 0x38 |
+| Channel 4 | 0x3C | 0x3C | 0x40 | 0x44 | 0x48 | 0x4C |
+
+**地址译码说明（RTL 行为）**：
+
+- 内部仅使用 `paddr[7:2]` 作为 6-bit 字索引；`paddr[1:0]` 被忽略；
+- `paddr[15:8]` 不参与寄存器译码，因此寄存器块在所选 APB 窗口内每 0x100 字节镜像一次；
+- 软件应只访问相对偏移 0x00–0xAB 的有效地址。
+
+### 5.2 Register Field Definition
+
+#### 5.2.1 LOAD_COUNT（通道偏移 +0x00）
+
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | +0x00 |
+| Access      | RW |
+| Reset Value | 0x00000000 |
+
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| LOAD_COUNT | LOAD_COUNT | [31:0] | RW | 0x00000000 | 32-bit 重载计数值。MODE=1 时在 EN 上升沿及 counter==0 时装载到计数器；MODE=0 时不使用该值 |
 
 说明：
 
-* Reset 优先级最高。
+- 写操作直接更新寄存器，无 shadow/commit 机制；
+- 运行中写入的新值在下次重载时生效；
+- 若 MODE=1 且 LOAD_COUNT=0，计数器装载 0 后持续满足零值条件（见 ERR-002）。
 
-* 软件 Disable 优先于计数和 Event。
+#### 5.2.2 CURRENT_VALUE（通道偏移 +0x04）
 
-* One-shot 完成时硬件自动清除 ENABLE。
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | +0x04 |
+| Access      | RO |
+| Reset Value | 0xFFFFFFFF |
 
-* 软件 Enable 只能在合法 Reload 配置下生效。
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| CURRENT_VALUE | CURRENT_VALUE | [31:0] | RO | 0xFFFFFFFF | 当前 32-bit 计数器值（向下计数） |
 
-* 软件不得通过同周期写入规避 One-shot 自动停止。
+说明：
 
-## 7.2 Pending Counter Priority
+- 写操作忽略；
+- EN=0 时计数器保持当前值；
+- 复位后值 0xFFFFFFFF。
 
-Event 和 Acknowledge 的更新规则：
+#### 5.2.3 CTRL（通道偏移 +0x08）
 
-| Event | ACK | Original Pending | New Pending |
-| ----- | --- | ---------------- | ----------- |
-| 0     | 0   | N                | N           |
-| 1     | 0   | N                | N+1         |
-| 0     | 1   | N, N>0           | N-1         |
-| 0     | 1   | 0                | 0           |
-| 1     | 1   | N, N>0           | N           |
-| 1     | 1   | 0                | 1           |
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | +0x08 |
+| Access      | RW |
+| Reset Value | 0x00000000 |
 
-当 Pending Counter 达到最大值且发生新 Event：
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| CTRL | Reserved | [31:3] | RO | 0 | 保留，读 0，写忽略 |
+| CTRL | INT_MASK | [2] | RW | 0 | 中断输出屏蔽：0=允许 `timer_int[n]` 输出（raw 直接输出）；1=屏蔽 `timer_int[n]`（输出强制 0）。不影响计数和 raw 状态锁存 |
+| CTRL | MODE | [1] | RW | 0 | 计数模式：0=自由模式（重载 0xFFFF_FFFF）；1=周期模式（重载 LOAD_COUNT） |
+| CTRL | EN | [0] | RW | 0 | 通道使能：0=停止（计数值保持，raw 状态清零）；1=运行。0→1 上升沿会触发一次初值装载 |
 
-* Pending Counter 保持最大值。
+说明：
 
-* PEND\_OVF 置位。
+- 读 CTRL 返回 `{29'b0, control_reg[2:0]}`；
+- 写 CTRL 仅取 `pwdata[2:0]`，高位忽略；
+- 运行中改 MODE 允许，下次重载生效；无错误状态寄存器；
+- EN 由 1→0 后 raw 状态在下一拍清零（见 4.7）。
 
-## 7.3 Error Status Priority
+#### 5.2.4 INT_CLEAR（通道偏移 +0x0C）
 
-硬件错误置位优先于软件 W1C 清除。
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | +0x0C |
+| Access      | RO（读清零副作用） |
+| Reset Value | 0x00000000（读返回值恒为 0） |
 
-即：
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| INT_CLEAR | Reserved | [31:0] | RO | 0 | 读返回 0；读取本寄存器（`psel && !pwrite` 且字索引=3）产生该通道 raw_int_status 清除脉冲 |
 
-* 同周期产生新错误并清除对应错误位时，最终状态保持 1。
+说明：
 
-* 没有新错误时，软件 W1C 正常清除状态。
+- 读清零仅在通道 EN=1 时有效（EN=0 时 raw 状态本身已被强制为 0）；
+- 若清除同周期产生新的定时事件（interrupt=1），硬件置位优先，raw 保持 1；
+- 写操作忽略；
+- 由于 RTL 清除条件为 `psel && !pwrite`（不依赖 penable），APB setup 阶段即触发清除。
 
-# 8. Interrupt Architecture
+#### 5.2.5 INT_STATUS（通道偏移 +0x10）
 
-每个 Channel 拥有独立 IRQ。
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | +0x10 |
+| Access      | RO |
+| Reset Value | 0x00000000 |
 
-```
-assign irq = (pending_cnt != 0) && int_en;
-```
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| INT_STATUS | Reserved | [31:1] | RO | 0 | 保留，读 0，写忽略 |
+| INT_STATUS | INT_STATUS | [0] | RO | 0 | 通道中断状态 = `raw_int_status && !INT_MASK`，与 `timer_int[n]` 同源 |
 
-要求：
+说明：读 INT_STATUS 返回 `{31'b0, timer_n_int_status}`；不清除 raw 状态。
 
-1. IRQ 由 Pending Counter 和 INT\_EN 共同决定。
+#### 5.2.6 TIMER_INT（全局偏移 0xA0）
 
-2. PEND\_OVF 不单独触发 IRQ。
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | 0xA0 |
+| Access      | RO |
+| Reset Value | 0x00000000 |
 
-3. INT\_EN 不影响 Timer Event。
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| TIMER_INT | Reserved | [31:4] | RO | 0 | 保留，读 0 |
+| TIMER_INT | TIMER_INT | [3:0] | RO | 0 | 4 通道中断输出汇总：bit0=Channel1 … bit3=Channel4，等于 `timer_int[3:0]` |
 
-4. Pending Counter 非零时，IRQ 保持有效。
+说明：读返回 `{28'b0, timer_int[3:0]}`，受各通道 INT_MASK 影响。
 
-5. 软件确认一个 Event 后，如果 Pending Counter 仍非零，IRQ 继续有效。
+#### 5.2.7 CLEAR_ALL（全局偏移 0xA4）
 
-# 9. Parameter Dependency
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | 0xA4 |
+| Access      | RO（读清零副作用） |
+| Reset Value | 0x00000000（读返回值恒为 0） |
 
-| Parameter             | Default | Legal Range | Description           |
-| --------------------- | ------- | ----------- | --------------------- |
-| TIMER\_CHANNEL\_NUM   | 4       | Fixed 4     | Channel Number        |
-| COUNTER\_WIDTH        | 32      | 8–64        | Counter Width         |
-| PENDING\_COUNT\_WIDTH | 4       | 1–32        | Pending Counter Width |
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| CLEAR_ALL | Reserved | [31:0] | RO | 0 | 读返回 0；读取本寄存器（`psel && !pwrite` 且字索引=41）同时清除 4 个通道的 raw_int_status |
 
-参数要求：
+说明：对每个通道，若同周期出现新的 interrupt 脉冲，则置位优先；写操作忽略。
 
-1. 所有参数在 elaboration 阶段确定。
+#### 5.2.8 RAW_STATUS（全局偏移 0xA8）
 
-2. TIMER\_CHANNEL\_NUM 固定为 4。
+| Attribute   | Description |
+| ----------- | ----------- |
+| Offset      | 0xA8 |
+| Access      | RO |
+| Reset Value | 0x00000000 |
 
-3. COUNTER\_WIDTH 不得小于 8。
+| Register | Field | Bit Range | Access | Reset Value | Description |
+| -------- | ----- | --------- | ------ | ----------- | ----------- |
+| RAW_STATUS | Reserved | [31:4] | RO | 0 | 保留，读 0 |
+| RAW_STATUS | RAW_STATUS | [3:0] | RO | 0 | 4 通道原始锁存中断状态：bit0=Channel1 … bit3=Channel4，不受 INT_MASK 影响 |
 
-4. COUNTER\_WIDTH 不得大于 64。
+### 5.3 Register Access Behavior
 
-5. PENDING\_COUNT\_WIDTH 不得小于 1。
+| Access Type | RTL 行为 |
+| ----------- | -------- |
+| RW | 读返回当前寄存器值；写（access 周期）直接更新寄存器；保留位读 0、写忽略 |
+| RO | 读返回寄存器值；写忽略 |
+| RO（读清零：INT_CLEAR / CLEAR_ALL） | 读返回 0，并在 `psel && !pwrite && 字索引匹配` 时产生清除脉冲；写忽略 |
 
-6. 未实现的 Counter 高位读 0。
+**APB 访问时序（RTL 实现）**：
 
-7. 不同 Channel 使用相同参数配置。
+1. **写操作**：在 `psel && penable && pwrite` 的 `pclk` 上升沿，按 `paddr[7:2]` 更新对应寄存器；
+2. **读操作**：在 setup 周期（`psel && !pwrite && !penable`）的 `pclk` 上升沿，将寄存器值
+   寄存到 `prdata`；access 周期主设备读取 `prdata`；
+3. **读清零副作用**：在 `psel && !pwrite`（setup 周期即可满足）且地址匹配时触发清除脉冲，
+   与 `penable` 无关；
+4. 本 IP 无 `PREADY`/`PSLVERR`，始终零等待完成，无总线错误。
 
-# 10. Verification Requirements
+### 5.4 Reserved Bit Behavior
 
-寄存器级验证至少覆盖以下内容：
+- 所有保留位/未实现位读返回 0（除了未映射偏移的默认读行为，见 5.5）；
+- 写保留位忽略；
+- CTRL 仅低 3 位可写，`pwdata[31:3]` 忽略。
 
-| Verification ID | Verification Item              |
-| --------------- | ------------------------------ |
-| GPT\_REG\_001   | 所有 Channel 地址映射检查              |
-| GPT\_REG\_002   | CTRL 读写及复位检查                   |
-| GPT\_REG\_003   | STATUS 状态检查                    |
-| GPT\_REG\_004   | Reload Shadow 读写检查             |
-| GPT\_REG\_005   | Reload Commit 合法配置检查           |
-| GPT\_REG\_006   | Reload Commit 非法配置检查           |
-| GPT\_REG\_007   | Active Reload 只读检查             |
-| GPT\_REG\_008   | Counter 只读检查                   |
-| GPT\_REG\_009   | 64-bit Reload 配置检查             |
-| GPT\_REG\_010   | 64-bit Counter Snapshot 检查     |
-| GPT\_REG\_011   | INT\_EN 读写检查                   |
-| GPT\_REG\_012   | Pending Counter 更新检查           |
-| GPT\_REG\_013   | Pending ACK 边界检查               |
-| GPT\_REG\_014   | Pending Counter Overflow 检查    |
-| GPT\_REG\_015   | Error Status Sticky 检查         |
-| GPT\_REG\_016   | Error Clear W1C 检查             |
-| GPT\_REG\_017   | Event 与 ACK 同周期检查              |
-| GPT\_REG\_018   | Error Set 与 Clear 同周期检查        |
-| GPT\_REG\_019   | Reload Commit 与 Event 同周期检查    |
-| GPT\_REG\_020   | Software Disable 与 Event 同周期检查 |
-| GPT\_REG\_021   | One-shot 自动清除 ENABLE 检查        |
-| GPT\_REG\_022   | Channel 独立性检查                  |
-| GPT\_REG\_023   | Reserved 位读写检查                 |
-| GPT\_REG\_024   | 不同参数配置下的寄存器行为检查                |
+### 5.5 Illegal Access Behavior
 
-# 11. Design Constraints
+| Illegal Case | Behavior |
+| ------------ | -------- |
+| 访问 0x50–0x9C、0xAC–0xFF 等未映射偏移（写） | 忽略，不修改任何寄存器 |
+| 访问未映射偏移（读） | RTL `default` 分支使 `prdata` 在 setup 周期被驱动为 `32'bx`（未定义）；软件不得访问 |
+| 写只读寄存器 | 忽略 |
+| 写 INT_CLEAR / CLEAR_ALL | 忽略（仅读触发清除） |
+| paddr[1:0] 非 0 | 被忽略（按字对齐译码） |
+| paddr[15:8] 非 0 | 不参与译码，地址按每 256 字节镜像（集成/软件需注意） |
 
-1. RTL 使用 Verilog-2001。
+***
 
-2. 所有寄存器更新采用同步时序逻辑。
+## 6. Clock and Reset Specification
 
-3. 不允许使用组合逻辑产生时钟。
+### 6.1 Clock Definition
 
-4. 4 个 Channel 必须保持独立。
+| Clock Name | Frequency | Description |
+| ---------- | --------- | ----------- |
+| `pclk` | 由系统集成定义（IP 不限定频率） | 唯一时钟；寄存器访问、计数器递减、状态锁存均在该时钟上升沿进行 |
 
-5. 寄存器访问接口由独立 Interface Specification 定义。
+### 6.2 Reset Definition
 
-6. 所有寄存器必须具有确定的复位行为。
+| Reset Name | Active Level | Reset Type | Description |
+| ---------- | ------------ | ---------- | ----------- |
+| `presetn` | Low | Asynchronous Assert / Asynchronous De-assert（RTL：`posedge pclk or negedge presetn`） | 主复位 |
 
-7. 不允许未定义的寄存器访问副作用。
+### 6.3 Reset Behavior
 
-8. 64-bit 寄存器必须正确支持 32-bit 总线访问。
+复位（`presetn=0`）时：
 
-9. 所有 WO 操作必须采用明确的写入脉冲语义。
+| Item | Reset Value |
+| ---- | ----------- |
+| Channel n LOAD_COUNT | 0x00000000 |
+| Channel n CURRENT_VALUE（counter） | 0xFFFF_FFFF |
+| Channel n CTRL[2:0] | 3'b000（EN=0, MODE=0, INT_MASK=0） |
+| Channel n raw_int_status | 0 |
+| Channel n 内部 interrupt 脉冲寄存器 | 0 |
+| 全局 timer_int[3:0] | 0 |
+| prdata | 未复位（寄存器输出无 reset；首次有效读前置值不确定） |
 
-10. 所有硬件与软件并发操作必须遵循本规范定义的优先级。
+所有写操作在复位有效期间被异步复位覆盖（不生效）。
 
-# 12. Revision History
+### 6.4 Reset Recovery
 
-| Version          | Date       | Description                                                                                                                                                                                                                                                                                                           |
-| ---------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V1.0 Draft Rev.1 | 2026-12-30 | Initial Register Specification baseline. Defined four-channel address map, control/status registers, reload shadow/active registers, counter, pending event handling and error status. Added Reload Commit and Counter Snapshot mechanisms. Defined register access behavior and hardware/software update priorities. |
+复位释放后：
+
+1. 4 个通道处于 DISABLED 状态（EN=0），计数器值 0xFFFF_FFFF，raw 状态为 0；
+2. 软件需先配置 LOAD_COUNT / CTRL，再置 EN=1 启动；
+3. 复位释放后无需额外初始化序列；`prdata` 在第一次有效 APB 读之前无定义（不检查）。
+
+***
+
+## 7. Interrupt Specification
+
+| Interrupt Output | Source | Trigger Condition | Clear Condition |
+| ---------------- | ------ | ----------------- | --------------- |
+| `timer_int[0]` | Channel 1 | `raw_int_status[0] && !CTRL1.INT_MASK` | 读 Channel1 INT_CLEAR；读 CLEAR_ALL；EN=0；置 INT_MASK=1 |
+| `timer_int[1]` | Channel 2 | `raw_int_status[1] && !CTRL2.INT_MASK` | 读 Channel2 INT_CLEAR；读 CLEAR_ALL；EN=0；置 INT_MASK=1 |
+| `timer_int[2]` | Channel 3 | `raw_int_status[2] && !CTRL3.INT_MASK` | 读 Channel3 INT_CLEAR；读 CLEAR_ALL；EN=0；置 INT_MASK=1 |
+| `timer_int[3]` | Channel 4 | `raw_int_status[3] && !CTRL4.INT_MASK` | 读 Channel4 INT_CLEAR；读 CLEAR_ALL；EN=0；置 INT_MASK=1 |
+
+中断行为说明：
+
+1. 中断输出为高有效电平：`timer_int[n] = raw_int_status[n] && !INT_MASK`（组合逻辑）；
+2. 定时事件（counter==0 的内部 interrupt 脉冲）在 EN=1 时将 raw_int_status 置 1 并保持，
+   直到软件清除、屏蔽或关闭通道；
+3. INT_MASK 仅屏蔽输出，不影响计数与 raw 状态锁存；
+4. 无 Pending Counter / 无中断计数；同周期多个定时事件对同一通道而言仅保持 raw=1；
+5. 清除与新事件同周期发生时，置位优先（raw 仍为 1）；
+6. 系统级中断号、中断控制器连接与极性转换由 SoC Integration Spec 定义，本 IP 仅输出
+   4 路高有效电平中断。
+
+***
+
+## 8. Power Management Specification
+
+### 8.1 Power Domain
+
+N/A — 单电源域，无独立电源域划分。
+
+### 8.2 Clock Gating
+
+无内部时钟门控。系统集成可在 `pclk` 上做外部门控（但需保证寄存器访问与软件约定）。
+
+### 8.3 Power Down Behavior
+
+N/A — RTL 未实现低功耗/掉电模式。
+
+### 8.4 Wakeup Behavior
+
+N/A — 无低功耗唤醒机制。
+
+### 8.5 Retention Behavior
+
+N/A。
+
+### 8.6 Isolation Behavior
+
+N/A。
+
+***
+
+## 9. Performance Specification
+
+| Item | Requirement | Description |
+| ---- | ----------- | ----------- |
+| APB Access | 2 个 `pclk` 周期（setup + access），零等待 | 无 PREADY 插入等待；无 PSLVERR |
+| Counter Resolution | 1 `pclk` 周期 | 每个 `pclk` 递减 1 |
+| Period (MODE=1) | `LOAD_COUNT + 1` 个 `pclk` 周期（LOAD_COUNT ≥ 1） | 从一次重载到下一次重载的稳定周期 |
+| Period (MODE=0) | `2^32` 个 `pclk` 周期 | 重载 0xFFFF_FFFF 的溢出周期 |
+| Maximum Throughput | 1 APB 访问 / 2 `pclk` 周期 | 由 APB setup+access 固定节拍决定 |
+| Maximum Outstanding | N/A | APB 无需 outstanding 概念 |
+| Buffer Depth | N/A | 无 FIFO；每个通道 1 个重载寄存器 + 1 个计数器 |
+| Clock Frequency | 由系统集成定义 | IP 内部无频率相关逻辑 |
+
+说明：上述周期按 RTL 结构计算；仿真验证需覆盖首次装载延迟与稳定周期。
+
+***
+
+## 10. Error and Exception Specification
+
+本 IP 无错误状态寄存器、无错误中断、无总线错误响应（无 PSLVERR）。异常/边界行为如下：
+
+| Error ID | Error Condition | Expected Behavior | Recovery Method |
+| -------- | --------------- | ----------------- | --------------- |
+| ERR-001 | 未映射偏移访问 | 写忽略；读返回未定义（32'bx） | 软件限定访问合法寄存器 |
+| ERR-002 | MODE=1 且 LOAD_COUNT=0 | 计数器恒为 0，interrupt 持续为 1，raw 持续置位 | 软件保证 LOAD_COUNT ≥ 1 |
+| ERR-003 | 写 RO / 保留位 | 忽略 | 无需恢复 |
+| ERR-004 | 读 INT_CLEAR / CLEAR_ALL | 返回 0 并清除对应 raw 状态 | 属预期读副作用 |
+| ERR-005 | 运行中修改 MODE/LOAD_COUNT | 下次重载生效，不报错 | 软件按需修改 |
+| ERR-006 | EN=0 时中断状态 | raw 被强制清零，timer_int 输出为 0 | 属预期行为 |
+
+***
+
+## 11. Verification Requirements
+
+| Requirement ID | Verification Requirement | Expected Result |
+| -------------- | ------------------------ | --------------- |
+| TIMER_VER_001 | 复位值检查（4 通道所有寄存器） | LOAD_COUNT=0, CURRENT_VALUE=0xFFFF_FFFF, CTRL=0, INT_STATUS=0, TIMER_INT=0, RAW_STATUS=0 |
+| TIMER_VER_002 | LOAD_COUNT 读写 / 保留位行为 | 32-bit RW；CTRL 仅 [2:0] 可写，高位读 0 |
+| TIMER_VER_003 | APB 读写时序检查 | 写于 access 周期生效；读数据在 access 周期有效；无等待周期 |
+| TIMER_VER_004 | 地址译码检查 | 4 通道偏移与 0xA0/0xA4/0xA8 正确；paddr[7:2] 译码、paddr[1:0] 忽略 |
+| TIMER_VER_005 | EN 0→1 装载检查 | MODE=1 装载 LOAD_COUNT；MODE=0 装载 0xFFFF_FFFF |
+| TIMER_VER_006 | 递减计数检查 | EN=1 且 counter>0 时每拍减 1 |
+| TIMER_VER_007 | 周期模式重载与周期检查 | MODE=1 时 counter 到 0 后重载 LOAD_COUNT；稳定周期 = LOAD_COUNT+1 |
+| TIMER_VER_008 | 自由模式重载检查 | MODE=0 时 counter 到 0 后重载 0xFFFF_FFFF |
+| TIMER_VER_009 | 中断 raw 锁存检查 | counter==0 事件在 EN=1 时使 raw_int_status=1 并保持 |
+| TIMER_VER_010 | 中断屏蔽检查 | INT_MASK=1 时 timer_int[n]=0 但 raw 仍锁存；INT_MASK=0 时输出 raw |
+| TIMER_VER_011 | 通道 INT_CLEAR 读清零检查 | 读通道偏移 +0x0C 清除该通道 raw；不影响其他通道 |
+| TIMER_VER_012 | 全局 CLEAR_ALL 读清零检查 | 读 0xA4 清除全部通道 raw；与新的中断事件同周期时置位优先 |
+| TIMER_VER_013 | 全局状态寄存器检查 | 0xA0 返回 timer_int[3:0]；0xA8 返回 raw 状态且不受 INT_MASK 影响 |
+| TIMER_VER_014 | 停止/保持/重启检查 | EN=0 时 counter 保持、raw 清零；重新使能按 MODE 重新装载 |
+| TIMER_VER_015 | 运行中修改 LOAD_COUNT/MODE | 当前计数不受影响，下次重载使用新值 |
+| TIMER_VER_016 | 边界值检查 | LOAD_COUNT=1（周期 2）、LOAD_COUNT=0（ERR-002 行为） |
+| TIMER_VER_017 | 通道独立性检查 | 4 通道同时运行、不同配置互不影响 |
+| TIMER_VER_018 | 未映射/非法访问检查 | 未映射写忽略、读返回 X；写 RO 忽略 |
+| TIMER_VER_019 | paddr 高位/低位忽略检查 | paddr[1:0] 非 0 访问同一寄存器；paddr[15:8] 镜像行为符合 RTL |
+| TIMER_VER_020 | 复位中途检查 | 计数运行中复位立即回到 DISABLED 复位值 |
+
+***
+
+## 12. Assumptions and Constraints
+
+### 12.1 Assumptions
+
+1. `pclk` 为稳定单时钟，所有输入同步于 `pclk`（APB 主设备保证协议时序）；
+2. `presetn` 异步断言有效，释放时序由系统复位逻辑保证；
+3. APB 主设备按 setup + access 两拍访问，并在 access 周期采样 `prdata`；
+4. 软件只访问本节定义的寄存器偏移，写入合法值。
+
+### 12.2 Constraints
+
+1. 固定 4 通道、32-bit 计数器、无编译期参数；
+2. 无 shadow/commit：`LOAD_COUNT`/`MODE` 运行中修改在下一次重载生效；
+3. 无 64-bit 计数、无 pending 计数、无 error 状态、无预分频；
+4. 未映射偏移读返回未定义（32'bx），软件不得访问；
+5. `paddr[15:8]` 不参与译码，寄存器块在 256 字节边界存在镜像，系统集成需保证地址窗口使用正确；
+6. 低功耗特性 N/A（无时钟门控/电源域/retention/UPF 需求）。
+
+### 12.3 Open Issues
+
+| Issue ID | Description | Owner | Status |
+| -------- | ----------- | ----- | ------ |
+| OI-01 | RTL 读时序：`prdata` 在 setup 周期采样，在 access 周期（`penable=1`）的时钟沿被 RTL 置为 `32'bx`；APB 主设备必须在本拍采样完成（当前集成桥符合），规格保留该实现细节 | RTL owner | Open (documented) |
+| OI-02 | 未映射偏移读返回 `32'bx` 而非确定的 0；如后续希望软件健壮，可考虑 RTL 改为返回 0 | RTL owner | Open |
+| OI-03 | `paddr[15:8]` 未参与译码导致地址镜像；若后续集成扩展寄存器窗口，建议 RTL 增加高位译码 | RTL owner | Open |
+| OI-04 | EN=0 强制清除 raw 状态（停止即清中断）；软件需知悉，不可依赖禁用后保留中断 | SW/RTL | Documented |
+| OI-05 | LOAD_COUNT=0 且 MODE=1 时产生持续中断且无错误标志；建议软件约束 LOAD_COUNT ≥ 1 | SW | Documented |
+| OI-06 | 早期 GPT V1.0 规划的 Shadow/Commit、64-bit 计数、Snapshot、Pending Counter、Error Status、0x40 通道步长在本 RTL 中均未实现，本规格已裁剪；旧文档/旧表单/旧 RTL（`04_RTL/peripheral/gpt/`）不应再作为本 IP 设计依据 | Architect | Closed in this spec |
+| OI-07 | 首次中断相对于 EN 写操作存在装载+锁存延迟（装载 1 拍 + 计数 LOAD_COUNT 拍 + 锁存 2 拍）；spec 仅保证稳定周期公式 LOAD_COUNT+1，精确首拍延迟由 RTL 决定 | Verification | Documented |
+
+***
+
+## 13. Review Checklist
+
+* [x] IP 功能边界明确
+* [x] 功能需求均有唯一 ID（TIMER-001 ~ TIMER-018）
+* [x] 参数和配置约束明确（固定架构，无 parameter）
+* [x] 状态机和数据处理行为明确
+* [x] 并发（置位 vs 清零、运行中改配置）行为明确
+* [x] Backpressure 行为明确（APB 无等待）
+* [x] 异常处理行为明确（无 PSLVERR、未映射访问、LOAD_COUNT=0 边界）
+* [x] 寄存器定义完整（4 通道 + 3 全局寄存器）
+* [x] Clock/Reset 行为明确
+* [x] 中断行为已定义（4 路独立电平中断，屏蔽/清除）
+* [x] 低功耗行为已标记 N/A
+* [x] 性能指标明确（2 周期访问，周期公式）
+* [x] 所有未决问题已记录（OI-01 ~ OI-07）
+* [ ] 文档已完成评审（Reviewer 待填写）

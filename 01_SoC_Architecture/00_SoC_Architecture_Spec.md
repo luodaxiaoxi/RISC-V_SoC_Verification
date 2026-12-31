@@ -92,6 +92,12 @@ V1.0 的首要目标是完成完整系统启动和基本功能验证，而不是
 
 V1.0 暂时不集成 DDR。系统运行所需的代码、数据和 DMA Buffer 均放置在片上 ROM / SRAM 中。
 
+> **当前实现状态（2026-12-31 更新，以 `04_RTL/soc_top/soc_top.v` 为准）**
+>
+> 当前 RTL 已完成最小可运行 SoC 集成：C910MP CPU Subsystem（Core 0 运行，Core 1 复位保持；PLIC/CLINT 使用 C910 内部实现）、AXI Interconnect（1 Master → 4 Slave）、Boot ROM、System SRAM、AXI→AHB→APB 桥、**Timer（复用既有 APB Timer IP `04_RTL/peripheral/timer.v`，4 通道，APB 槽位 `0x1001_1000`）**，以及 `clk_rst_gen` 单时钟/复位生成。
+>
+> DMA、UART、GPIO、Watchdog、DMA_REG、SYS_CTRL、双核 SMP 尚未集成（早期规划，`04_RTL/dma` 为空占位）；DDR 不集成。早期规划的“自研 GPT”已裁剪，Timer 规格见 `02_IP_Specification/Peripheral/Timer/Timer_IP_Spec.md` V1.0。
+
 ## 3. SoC 总体架构
 
 ### 3.1 总体架构图
@@ -185,11 +191,13 @@ V1.0 暂时不集成 DDR。系统运行所需的代码、数据和 DMA Buffer �
 | DMA        | DMA AXI Master   | DMA 总线访问    |
 | Peripheral | UART             | 串口通信        |
 | Peripheral | GPIO             | 通用输入输出      |
-| Peripheral | Timer            | 定时功能        |
+| Peripheral | Timer（APB Timer，复用 `04_RTL/peripheral/timer.v`） | 4 通道 32-bit 定时/计数（当前已集成） |
 | Peripheral | Watchdog         | 系统监控        |
 | System     | SYS\_CTRL        | 系统配置和状态     |
 | System     | Clock Control    | 时钟控制        |
 | System     | Reset Control    | 复位控制        |
+
+说明：当前已集成的模块为 C910MP、AXI Interconnect、Boot ROM、System SRAM、AXI-to-APB Bridge、APB Timer 以及 Clock/Reset（`clk_rst_gen`）；DMA、UART、GPIO、Watchdog、SYS_CTRL 为早期规划项，当前 RTL 未实例化。
 
 ## 4. CPU Subsystem
 
@@ -817,28 +825,29 @@ V1.0 的 MMIO 访问策略建议先限定为 Single-beat 访问。
 
 ### 8.5 APB 地址规划
 
-| 外设        | Base Address | Address Range             |
-| --------- | ------------ | ------------------------- |
-| UART      | 0x4000\_0000 | 0x4000\_0000–0x4000\_0FFF |
-| GPIO      | 0x4000\_1000 | 0x4000\_1000–0x4000\_1FFF |
-| Timer     | 0x4000\_2000 | 0x4000\_2000–0x4000\_2FFF |
-| Watchdog  | 0x4000\_3000 | 0x4000\_3000–0x4000\_3FFF |
-| DMA\_REG  | 0x4000\_4000 | 0x4000\_4000–0x4000\_4FFF |
-| SYS\_CTRL | 0x4000\_5000 | 0x4000\_5000–0x4000\_5FFF |
+| 外设 | Base Address | Address Range | 状态 |
+| --- | --- | --- | --- |
+| APB Peripheral 总窗口 | 0x1000\_0000 | 0x1000\_0000–0x1FFF\_FFFF | Supported |
+| Timer（APB Timer） | 0x1001\_1000 | 0x1001\_1000–0x1001\_1FFF | Supported（复用 `04_RTL/peripheral/timer.v`，APB 桥 PS2 槽位） |
+| UART | - | 早期规划 0x4000\_0000 起 | Not Integrated（当前 RTL 未实例化） |
+| GPIO | - | 早期规划 0x4000\_1000 起 | Not Integrated |
+| Watchdog | - | 早期规划 0x4000\_3000 起 | Not Integrated |
+| DMA\_REG | - | 早期规划 0x4000\_4000 起 | Not Integrated |
+| SYS\_CTRL | - | 早期规划 0x4000\_5000 起 | Not Integrated |
 
-上述地址为项目建议地址，后续需要与 C910 内部地址映射进行检查，避免地址冲突。
+说明：当前 APB 外设统一窗口更新为 `0x1000_0000–0x1FFF_FFFF`（AXI→AHB→APB），仅连接 Timer；Timer 寄存器相对偏移见 `02_IP_Specification/Peripheral/Timer/Timer_IP_Spec.md` 与 `03_Register_Specification/Register_Spec/Timer_V1.0_Register_Form.xlsx`。APB 桥（`apb_bridge.v`）保留 PS1/PS3–PS7 槽位，当前未连接外设（PRDATA 返回 0）。其余外设为早期规划，待后续集成时统一分配地址。
 
 ### 8.6 外设中断
 
-| Interrupt Source | 说明           |
-| ---------------- | ------------ |
-| UART IRQ         | UART 中断      |
-| GPIO IRQ         | GPIO 中断      |
-| Timer IRQ        | APB Timer 中断 |
-| WDT IRQ          | Watchdog 中断  |
-| DMA IRQ          | DMA 完成或错误中断  |
+| Interrupt Source | 说明 | 当前状态 |
+| --- | --- | --- |
+| Timer IRQ[3:0] | APB Timer 4 通道中断（高有效电平） | Supported：映射到 PLIC source 18..21（Ch1=18, Ch2=19, Ch3=20, Ch4=21） |
+| UART IRQ | UART 中断 | Not Integrated |
+| GPIO IRQ | GPIO 中断 | Not Integrated |
+| WDT IRQ | Watchdog 中断 | Not Integrated |
+| DMA IRQ | DMA 完成或错误中断 | Not Integrated |
 
-具体中断编号由项目定义，最终映射到 C910MP 的外部中断输入。
+当前中断路径：`timer.timer_int[3:0]` → `irq_concentrator` → `cpu_sub_system_axi.xx_intc_vld[5:2]` → openC910 `pad_plic_int_vld[2..5]` → PLIC source 18..21（openC910 中 `pad_plic_int_vld[i]` 对应 PLIC source `16+i`，bit2 → 18）。其余外部中断输入接 0。
 
 ## 9. Interrupt Subsystem
 
@@ -855,7 +864,7 @@ C910MP 内部已经集成 PLIC 和 CLINT。
 | Machine Software Interrupt    | CLINT                     |
 | Supervisor Software Interrupt | CLINT                     |
 | Timer Interrupt               | CLINT / C910 内部 Timer 机制  |
-| External Interrupt            | UART / GPIO / DMA / WDT 等 |
+| External Interrupt            | 当前仅 APB Timer IRQ[3:0]（PLIC source 18..21）；UART/GPIO/DMA/WDT 未集成 |
 
 ### 9.2 PLIC
 
@@ -935,18 +944,17 @@ C910 内部 CLINT 的地址映射和寄存器定义以用户手册及实际集�
 
 V1.0 初期尽量简化时钟结构，但不将所有时钟域强行视为同一时钟域。
 
-初步规划：
+当前实现（`04_RTL/crg/clk_rst_gen.v`）：
 
-| 时钟           | 用途                      |
-| ------------ | ----------------------- |
-| CPU Clock    | C910MP CPU 主时钟          |
-| System Clock | AXI Interconnect / SRAM |
-| APB Clock    | APB Peripheral          |
-| JTAG Clock   | JTAG Debug              |
+| 时钟/复位信号 | 用途 | 说明 |
+| --- | --- | --- |
+| `i_pad_clk` | SoC 顶层输入时钟 | 频率由系统集成/仿真 TB 决定（当前仿真 TB 使用 100 MHz，10 ns 周期） |
+| `per_clk` | AXI Interconnect / Boot ROM / System SRAM / AXI→AHB→APB / Timer | 由 `i_pad_clk` 直通（`per_clk = i_pad_clk`） |
+| `pll_cpu_clk` | C910MP CPU Subsystem | 由 `i_pad_clk` 直通（`pll_cpu_clk = i_pad_clk`） |
+| `cpu_rst_b` | 全局复位 | 由 `clk_rst_gen` 产生：异步断言/同步释放（2 级触发器同步） |
+| JTAG Clock | Debug / JTAG | 当前 `soc_top` 中 `pad_had_jtg_tclk/tdi/tms/trst_b` Tie-off 为 0（未连接 JTAG） |
 
-初期可以在仿真环境中设置 CPU Clock 与 System Clock 为相同频率或固定同步关系。
-
-后续根据 C910 集成要求引入不同频率配置。
+当前最小集成为**单一时钟域**（`per_clk` 与 `pll_cpu_clk` 同源同频），无 CDC 路径；后续如引入 CPU/总线不同频率或独立 JTAG 时钟，再按 CDC 要求处理。
 
 ### 10.2 时钟设计要求
 
@@ -1014,26 +1022,27 @@ C910MP 具有多个复位相关接口，不能将其简单合并为一个普通�
 
 ### 12.1 系统地址空间
 
-| Module         | Base Address | End Address  | Size  |
-| -------------- | ------------ | ------------ | ----- |
-| Boot ROM       | 0x0000\_0000 | 0x0000\_FFFF | 64KB  |
-| System SRAM    | 0x1000\_0000 | 0x1003\_FFFF | 256KB |
-| APB Peripheral | 0x4000\_0000 | 0x400F\_FFFF | 1MB   |
-| DDR Reserved   | 0x8000\_0000 | 0xBFFF\_FFFF | 1GB   |
+| Module | Base Address | End Address | Size | 状态/说明 |
+| --- | --- | --- | --- | --- |
+| Boot ROM | 0x0000\_0000 | 0x0003\_FFFF | 256 KB | Supported：`axi_rom128`（只读），复位入口 0x0 |
+| System SRAM | 0x0004\_0000 | 0x0FFF\_FFFF | 256 MB 窗口（RAM 模型 32 MB） | Supported：`axi_slave128` + `f_spsram_large`；数据段 0x40000，栈 0xee000 |
+| APB Peripheral | 0x1000\_0000 | 0x1FFF\_FFFF | 256 MB | Supported：AXI→AHB→APB |
+| └ Timer (APB) | 0x1001\_1000 | 0x1001\_1FFF | 4 KB | Supported：复用 APB Timer IP（PS2） |
+| AXI Error Slave | 0x2000\_0000 | 0xFF\_FFFF\_FFFF | 40-bit 未映射空间 | Supported：`axi_err128` 返回错误响应 |
+| CPU Internal APB (PLIC/CLINT/SYSIO) | 0xB000\_0000 | 0xB7FF\_FFFF | 128 MB | Supported（C910 内部 APB，不经 AXI Interconnect；`pad_cpu_apb_base`） |
+| DDR Reserved | - | - | - | V2.0 规划，当前不集成（地址落在 AXI ERR 窗口内） |
 
 注意：
 
-1. 上述地址是项目初始规划。
+1. 上表为当前最小集成（`04_RTL/soc_top/soc_top.v`）的实际地址映射，由 `axi_interconnect128` 4 个窗口与 AHB/APB 译码决定。
 
-2. DDR 地址仅预留，不代表 V1.0 支持 DDR。
+2. DDR 仅 V2.0 规划，V1.0 不集成；早期规划的外设（UART/GPIO/DMA 等）当前未实例化。
 
-3. C910 内部 PLIC / CLINT 地址窗口必须依据用户手册及实际集成配置确定。
+3. C910 内部 PLIC/CLINT/SYSIO 寄存器通过 CPU 内部 APB 访问，基址 `pad_cpu_apb_base = 0xB000_0000`，不经过外部 AXI Interconnect；其地址与外部 ERR 窗口数值上重叠但属于不同总线空间。
 
-4. CPU 内部寄存器窗口和外部 AXI 地址窗口需要在最终地址映射表中统一核对。
+4. 对未映射地址访问由 `axi_err128` 返回错误响应，不会挂死总线。
 
-5. 所有地址窗口不得重叠。
-
-6. 地址译码必须覆盖非法地址情况。
+5. 所有地址窗口不得重叠（不同总线空间除外）；新增外设必须避免与上述窗口冲突。
 
 
 ### 12.2 地址属性
@@ -1051,6 +1060,8 @@ C910MP 具有多个复位相关接口，不能将其简单合并为一个普通�
 具体属性配置需要遵循 C910 的内存模型、MMU 和 Cache 机制。
 
 ## 13. System Control
+
+> 当前实现状态：最小集成未实例化 SYS\_CTRL（无对应 RTL），本章为后续规划内容。
 
 SYS\_CTRL 负责系统级配置和状态管理。
 
@@ -1292,6 +1303,8 @@ V1.0 需要保留 C910MP 的 Debug / JTAG 集成能力。
 
 * SYS\_CTRL Register Access。
 
+> 当前实现状态：Timer（复用 APB Timer IP）的计数/中断已实现并通过 UVM 验证；UART/GPIO/Watchdog/DMA_REG/SYS_CTRL 当前未集成。
+
 ### 16.7 Interrupt
 
 * PLIC Pending。
@@ -1385,6 +1398,8 @@ UVM 验证环境使用 SystemVerilog，文件后缀 `.sv`。
 | Stage 10 | 建立 SoC UVM 环境                | 完成系统级验证         |
 
 不建议在尚未明确 C910 AXI 实际接口和传输约束之前，直接开始开发完整 AXI Interconnect。
+
+> 当前进度（2026-12-31）：Stage 0–5 已完成（最小 RTL 已集成）；Stage 6 中 Timer 已按复用 IP（`04_RTL/peripheral/timer.v`）完成，UART/GPIO/WDT 未集成；Stage 7（DMA）未集成；Stage 8 中 PLIC Timer 中断链路已联通（source 18..21）；Stage 9 双核未启用（Core 1 复位保持）；Stage 10 已建立最小 SoC UVM 验证环境（`05_Verification/`）。
 
 ## 20. V1.0 验收标准
 
@@ -1488,4 +1503,4 @@ V1.0 完成时，需要满足以下基本要求：
 
 所有架构变更需要记录原因、影响模块和验证范围。
 
-**当前版本的架构基线：C910MP + AXI Interconnect + Boot ROM + SRAM + DMA + AXI-to-APB + APB Peripherals。V1.0 不包含 DDR。**
+**当前实现的架构基线（2026-12-31）：C910MP（Core 0 运行 / Core 1 复位保持）+ AXI Interconnect（1M→4S）+ Boot ROM + System SRAM + AXI-to-APB + APB Timer（复用 `04_RTL/peripheral/timer.v`）+ Clock/Reset（`clk_rst_gen`）。V1.0 目标扩展（尚未集成）：UART、GPIO、Watchdog、DMA、DMA_REG、SYS_CTRL、双核 SMP；V1.0 不包含 DDR。**
