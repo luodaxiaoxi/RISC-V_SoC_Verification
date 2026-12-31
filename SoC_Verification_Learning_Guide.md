@@ -15,7 +15,8 @@
   - [0.6 程序怎样结束，testbench 怎样判定 PASS/FAIL](#06-程序怎样结束testbench-怎样判定-passfail)
   - [0.7 最小仿真、UVM 回归和固件是什么关系](#07-最小仿真uvm-回归和固件是什么关系)
   - [0.8 如果搬到真实芯片上，还需要补什么](#08-如果搬到真实芯片上还需要补什么)
-  - [0.9 本节自检问题与源码索引](#09-本节自检问题与源码索引)
+  - [0.9 completion mailbox 深入拆解：硬件、固件、UVM 三端如何配合](#09-completion-mailbox-深入拆解硬件固件uvm-三端如何配合)
+  - [0.10 本节自检问题与源码索引](#010-本节自检问题与源码索引)
 - [1. 先建立全局观：验证环境到底是什么？](#1-先建立全局观验证环境到底是什么)
 - [2. 业界标准的 SoC 验证环境长什么样？](#2-业界标准的-soc-验证环境长什么样)
   - [2.1 UVM 的分层架构（模块级通用结构）](#21-uvm-的分层架构模块级通用结构)
@@ -581,7 +582,252 @@ make regress SUITE=soc_smoke SEEDS=1
    真实 SoC 还涉及 PLL、多时钟域、复位同步、电源域、低功耗上下电等（本项目 DMA/power
    属于 `NOT_IMPLEMENTED`/范围外，详见测试计划和 waiver 文档）。
 
-### 0.9 本节自检问题与源码索引
+### 0.9 completion mailbox 深入拆解：硬件、固件、UVM 三端如何配合
+
+前面 0.6 从流程角度看了“程序怎样结束”。这一节把 completion mailbox 拆开讲清楚：
+它不是一个普通内存，而是 **testbench、固件、mailbox RTL、UVM status monitor** 四方共同
+遵守的“完成握手协议”。
+
+#### 0.9.1 为什么不用以前的 WB magic 判定
+
+早期做法是让固件往某一个寄存器写一个固定 magic 值，testbench 观察 CPU 的写回数据，
+看到 magic 就结束测试。这种做法的风险是：
+
+- 固件完全可能因为正常数据恰好等于 magic 而提前结束；
+- 任何普通 SRAM 数据都可能“误触发”；
+- 无法判断是哪个测试、哪一次复位、PASS 还是 FAIL；
+- 无法发现重复完成、旧 epoch 的残留完成记录。
+
+因此 EV-06 把它改成专用 mailbox 协议：**固定地址 + 结构化 32-bit 完成字 + test_id +
+epoch + PASS/FAIL 状态 + 版本号 + WSTRB 检查 + 重复/冲突检查**。旧 WB magic
+（`SOC_PASS_MAGIC` / `SOC_FAIL_MAGIC`）只保留在常量和自测里，用来证明“普通 SRAM 写到
+这些值不会再结束仿真”。
+
+#### 0.9.2 地址、寄存器和读写语义
+
+completion mailbox 位于 APB PS3，基址 `0x1001_6000`：
+
+| 偏移 | 名称 | 固件/CPU 侧权限 | 说明 |
+|---|---|---|---|
+| `+0x00` | COMPLETION | 写（读返回上次写入值） | 写入 32-bit completion word，触发完成判定 |
+| `+0x04` | CFG | 只读 | `{test_id[7:0], epoch[7:0], scenario[7:0], 8'hA5}`，由 testbench 后门配置 |
+| `+0x08` | SEED | 只读 | 本次随机场景 seed，由 testbench 后门配置 |
+
+对应实现见 `04_RTL/peripheral/soc_mailbox.v`：
+
+- 写：当 `psel && penable && pwrite` 且 `paddr[7:2] == 0` 时，把 `pwdata` 存入
+  `completion_reg`；
+- 读：在 APB SETUP 阶段（`psel && !pwrite && !penable`）采样 `prdata`，与 Timer 的
+  寄存器读时序保持一致；
+- 复位：`completion_reg` 在 `!presetn` 时清零；`cfg_word` 和 `cfg_seed` 没有固件写入口，
+  它们在仿真开始时由 `tb_top` 通过层次化后门直接赋值。
+
+CPU 写 completion 的完整路径是：
+
+```text
+C910 store 0x1001_6000
+  → AXI AW/W（interconnect s2）
+  → axi2ahb
+  → AHB
+  → ahb2apb
+  → apb_bridge 选中 PS3
+  → soc_mailbox 捕获 completion_reg
+```
+
+#### 0.9.3 一次完成握手的完整步骤
+
+**第 1 步：testbench 下发本次测试身份和场景。**
+
+回归脚本 `regress.py` 从 `test_manifest.json` 取参数，通过环境变量传给 `run_test.sh`，
+再变成仿真 plusarg：
+
+```text
++SW_TEST_ID=<test_id>
++SW_SCENARIO=<scenario>
++SW_SEED=<seed>
+```
+
+`05_Verification/01_UVM_Environment/tb/tb_top.sv:51` 在时间 0 读取 plusarg 并初始化
+`tb_epoch = 1`，然后后门写 mailbox：
+
+```text
+cfg_word = {test_id[7:0], tb_epoch[7:0], scenario[7:0], 8'hA5}
+cfg_seed = seed
+```
+
+同时 `soc_base_test::build_phase` 从 `SW_TEST_ID` 设置 `cfg.expected_test_id`，供后面的
+status monitor 核对。
+
+**第 2 步：复位释放，固件读取 CFG/SEED。**
+
+initial reset 被复位监视器赋予 `state.epoch = 1`。CPU 启动后，`main()` 从
+`0x1001_6004` 读取 CFG，检查低字节是否为 `0xA5`，取出 `scenario`，再从 `0x1001_6008`
+取出 `seed`。注意：固件 main 阶段不会修改 CFG/SEED，它们一直保持只读；到了程序退出时
+`__exit` / `__fail` 会重新读取 CFG，取出 `test_id` 和 `epoch` 来组装完成字。
+
+**第 3 步：固件写 completion word。**
+
+正常返回走 `__exit`，错误路径走 `__fail`（`sw/src/crt0.s:133` 和 `:163`）。两条路径
+都做同样的关键动作：
+
+1. `sync`；
+2. 写 `mcor=0x22` 清理/写回脏 D-Cache，再 `sync`；
+   这一步保证前面 SRAM 写入已经到达 AXI，不被 cache 留在 CPU 内部；
+3. 从 mailbox `+0x04` 读回 CFG，提取 `test_id` 和 `epoch`；
+4. 拼出 32-bit completion word：
+
+   ```text
+   [31:28] magic   = 4'hC
+   [27:20] test_id = CFG[31:24]
+   [19:12] epoch   = CFG[23:16]
+   [11:4]  status  = 8'h5A（PASS）或 8'hA5（FAIL）
+   [3:0]   version = 4'h1
+   ```
+
+   例如 `test_id=1, epoch=1, PASS` 时为 `0xC01015A1`；
+   `test_id=1, epoch=1, FAIL` 时为 `0xC0101A51`。
+
+5. 把该字通过 `sw x7, 0(x5)` 写到 mailbox `+0x00`；
+6. 跳入 `__exit_park` / `__fail_park` 死循环，不再发起新的业务访问。
+
+对应汇编逻辑：
+
+```asm
+lw   x6, 4(x5)        # 读 CFG
+srli x7, x6, 24       # test_id
+slli x7, x7, 20       # 放到 [27:20]
+srli x8, x6, 16
+andi x8, x8, 0xff     # epoch
+slli x8, x8, 12       # 放到 [19:12]
+or   x7, x7, x8
+li   x9, 0xC00005A1   # magic=0xC, status=0x5A, version=1
+or   x7, x7, x9
+sw   x7, 0(x5)        # 写 completion
+```
+
+**第 4 步：UVM status monitor 接收并校验。**
+
+在 UVM 环境里，`soc_status_monitor`（`agent/status_agent/status_monitor.svh`）订阅
+`axi_agt.mon.ap`，即观察 CPU BIU 的 AXI 写事务。它的校验规则如下：
+
+| 检查项 | 规则 | 失败报告 ID / 动作 |
+|---|---|---|
+| 方向/地址 | 必须是 AXI WRITE，地址精确等于 `0x1001_6000` | 其他地址忽略 |
+| 数据拍 | `tr.data.size() != 0` | `STATUS_MON_FMT`，mark FAIL |
+| WSTRB | 低 4 个 byte lane 必须全有效（`strb[0][3:0] == 4'hF`） | `STATUS_MON_FMT`，mark FAIL |
+| magic/version/status | magic=`0xC`，version=`0x1`，status 只能为 `0x5A` 或 `0xA5` | `STATUS_MON_FMT`，mark FAIL |
+| test_id | 必须等于 `cfg.expected_test_id[7:0]` | `STATUS_MON_TESTID`，mark FAIL |
+| epoch | 必须等于当前 `state.epoch[7:0]` | `STATUS_MON_EPOCH`，mark FAIL |
+| 重复完成 | 同一 epoch 已接受过相同 test_id/status | `STATUS_MON_DUP`，拒绝且不覆盖原状态 |
+| 冲突完成 | 同一 epoch 已接受过 PASS，又收到 FAIL（或反过来） | `STATUS_MON_CONFLICT`，拒绝且不覆盖原状态 |
+| 最终缺失 | `expect_fw_completion=1` 但 check_phase 时 `fw_done==0` | `STATUS_MON` 报错 |
+| 完成记录 | 合法时记录 `fw_test_id/fw_epoch/fw_done/fw_pass/fw_fail/fw_status_code` 并触发 `fw_done_ev` | `STATUS_MON` 打印 accepted 日志 |
+
+注意最后两种校验失败的区别：
+
+- 格式、test_id、epoch 错误会调用 `mark_fw_done(0)`，让等待方**立即以 FAIL 结束等待**，
+  而不是一直等到 timeout；
+- 重复/冲突完成不会改写已经接受的完成状态，但会报 `UVM_ERROR`，测试最终不会 PASS。
+
+**第 5 步：等待、drain 和最终判定。**
+
+- `soc_shared_state` 保存 `fw_done / fw_pass / fw_fail / fw_test_id / fw_epoch /
+  fw_status_code`，以及 `fw_done_ev` 事件；
+- `soc_base_vseq::wait_fw_done()` 每个时钟检查 `state.fw_done`，默认最多等
+  `cfg.max_fw_cycles`（200000 周期）；超时会调用 `mark_fw_done(0)` 并报 UVM_ERROR；
+  收到 PASS 打印 cycles，收到 FAIL 报错误；
+- `soc_scoreboard::check_phase` 在 `expect_fw_pass=1` 时要求 `state.fw_pass==1`；
+  固件 FAIL 自己也是被测对象的 `soc_fw_fail_test` 会把 `expect_fw_pass` 设为 0；
+- `soc_base_test::drain_before_drop()` 等待 pending AXI/APB 归零并保持静默窗口；
+- coverage collector 只有在 `state.fw_done` 后才采样 `cg_fw`。
+
+对于 `sim/tb_min.v`，逻辑更简单：它直接观察 APB PS3 的写信号，只检查 magic、version 和
+status（PASS/FAIL）并写 `run_case.report`；完整 test_id/epoch/WSTRB/重复/冲突检查是在
+UVM 环境的 `status_monitor` 里做的。
+
+#### 0.9.4 reset 与 epoch：为什么旧 epoch 的完成会被拒绝
+
+`epoch` 是测试平台维护的“复位轮次标签”，DUT 接口本身没有 epoch 信号。它的更新分两路：
+
+1. `tb_top.sv:60` 在 `negedge crg_if.rst_n` 且 `$time > 0` 时执行：
+   - `tb_epoch++`；
+   - 用新的 `tb_epoch` 重新后门写 `cfg_word`，所以重新启动的固件读到的 epoch 是新值；
+2. `reset_monitor` 观察到复位有效时：
+   - `cfg.state.epoch++`；
+   - 广播 `RESET_ASSERT` 事件；
+   - `soc_scoreboard::write_sb_reset` 在 reset ASSERT 时清空 `state.clear_completion()`、
+     复位 Timer reference model 和 RAL；
+3. `status_monitor` 在下一次收到完成字时调用 `check_epoch_tracking()`：发现
+   `state.epoch` 变了，就清空 `seen_this_epoch`，允许新 epoch 接受第一次完成；
+4. 如果旧固件或异常路径在新 epoch 写下旧 epoch 的完成字，会被 `STATUS_MON_EPOCH` 拒绝；
+5. 新固件重新从 ROM 启动、读新的 CFG 并写新 epoch 的完成字后，测试才真正完成。
+
+所以 `soc_reset_test` 的 manifest 备注是 “mid-traffic reset with epoch-2 completion”：
+第一次启动 epoch=1，中途流量中复位后第二次启动 epoch=2，最终验证的是 epoch=2 的 PASS
+完成记录。
+
+> **限制说明**：epoch 是 TB 在 mailbox CFG 中注入的标签，不是硬件接口自带的事务 epoch
+> 位。因此它证明的是“mailbox 完成协议与 TB 复位轮次对齐”，不能单独解决 AXI 同 ID 重用
+> 的可观测性问题；后者仍需要无请求响应检查、独立数据 oracle 和覆盖/复位隔离窗口等机制
+> （见 EV-05 和图/文档中的 reset 说明）。
+
+#### 0.9.5 自测如何证明这套协议真的能检错
+
+仅靠正常测试得到 PASS 还不够，环境还专门有正负自测：
+
+1. **`soc_completion_selftest`（`03_Testcase/env_selftest/soc_completion_selftest.svh`）**
+   直接构造合成的 `axi_item` 喂给 `soc_status_monitor`，覆盖：
+   - 普通 SRAM 写入旧 WB magic：必须被忽略；
+   - 错 magic、错 version、错 status、WSTRB 不完整：必须报 `STATUS_MON_FMT` 并 mark FAIL；
+   - 错 test_id：必须报 `STATUS_MON_TESTID`；
+   - 错/过期 epoch：必须报 `STATUS_MON_EPOCH`；
+   - 合法 PASS/FAIL：必须接受并记录正确 metadata；
+   - 同 epoch 重复完成：必须报 `STATUS_MON_DUP`；
+   - 同 epoch PASS/FAIL 冲突：必须报 `STATUS_MON_CONFLICT`；
+   - epoch 轮转后旧完成字被拒、新 epoch 完成字被接受。
+2. **`soc_fw_fail_test`** 真实运行 firmware scenario 5，固件跳到 `__fail` 写 FAIL 完成字；
+   test 期望有界时间内收到 `fw_done=1, fw_pass=0, fw_status_code=0xA5`，并且
+   `expect_fw_pass=0` 避免 scoreboard 把“预期 FAIL”当成失败。
+3. **`soc_reset_test`** 真实运行中途复位流程，验证旧状态清空和 epoch=2 completion。
+
+这套自测用 `protocol_selftest_catcher` 精确匹配期望的 report ID 和次数，并检查没有额外
+意外错误；这和项目原则“环境故障注入自测成功，与 DUT 正常功能回归 PASS 分开统计”一致。
+
+#### 0.9.6 观察点、局限和可以继续增强的地方
+
+- **UVM 的观察点在 CPU AXI 侧**：`status_monitor` 通过 `axi_monitor` 观察 CPU 写
+  mailbox 地址的 AXI 事务；`sim/tb_min.v` 则直接观察 APB PS3 的 `psel_s3` 写。
+- **当前 bridge checker 覆盖 Timer 窗口**：`soc_bridge_checker` 只关联
+  `0x1001_1000 ~ 0x1001_1fff`（Timer APB 窗口）的 AXI↔APB 转换；mailbox 位于 PS3
+  `0x1001_6000`，目前没有独立的 APB PS3 monitor 去复查“AXI 侧看到完成字”和“mailbox
+  RTL 真正收到完成字”之间是否一致。如果后续要把这条通路也做成独立端到端检查，可以在
+  `tb_top` 探针中增加 `psel_s3`/mailbox APB 观察，并把它接入 scoreboard。这是当前实现
+  的观察边界，应当在文档中明确，而不是假定已经检查。
+- **CFG/SEED 后门注入是验证环境手段**：真实产品不会让 testbench 直接写内部寄存器；真实
+  芯片中这类信息通常来自 BootROM、启动引脚、Flash 配置区、调试寄存器或测试控制模块。
+  仿真里保留这个“测试控制邮箱”，是为了让同一份固件支持多场景、多 seed、多 epoch。
+- **completion 只证明场景走到了退出点并满足协议**：它不能替代 memory model、Timer
+  oracle、IRQ/PLIC 检查、bridge checker 和 SVA。只有这些独立检查同时通过，才算当前场景
+  验证通过。
+
+建议对照阅读：
+
+| 主题 | 文件 / 位置 |
+|---|---|
+| mailbox RTL（COMPLETION/CFG/SEED） | `04_RTL/peripheral/soc_mailbox.v` |
+| mailbox 地址常量、completion 字段/构造函数 | `05_Verification/01_UVM_Environment/common/soc_defs.svh` |
+| 固件读取 CFG/SEED、场景选择 | `sw/test_min.c` |
+| `__exit` / `__fail` 组装并写 completion、park | `sw/src/crt0.s`、`sw/src/linker.lcf` |
+| testbench 后门配置 CFG/SEED、epoch 递增 | `05_Verification/01_UVM_Environment/tb/tb_top.sv` |
+| UVM completion 校验与错误分类 | `05_Verification/01_UVM_Environment/agent/status_agent/status_monitor.svh` |
+| 共享状态 flags/event | `05_Verification/01_UVM_Environment/common/soc_shared_state.svh` |
+| 等待完成、超时判定 | `05_Verification/02_Sequence/soc_virtual_sequence/soc_base_vseq.svh` |
+| drain、base test 收尾 | `05_Verification/01_UVM_Environment/env/soc_base_test.svh` |
+| completion 正负自测 | `05_Verification/03_Testcase/env_selftest/soc_completion_selftest.svh`、`soc_fw_fail_test.svh` |
+| reset/epoch 场景 | `05_Verification/03_Testcase/reset_test/soc_reset_test.svh`、`05_Verification/02_Sequence/soc_virtual_sequence/soc_reset_vseq.svh` |
+| 最小 testbench 的 APB 完成监视 | `sim/tb_min.v` |
+
+### 0.10 本节自检问题与源码索引
 
 读完这一节，应该能回答：
 
@@ -590,8 +836,13 @@ make regress SUITE=soc_smoke SEEDS=1
 3. 为什么 SRAM 测试要关闭 D-Cache？完成前为什么要写 `mcor`？
 4. Timer 的一次 APB 写要经过哪些总线桥？
 5. Timer 中断怎样从 `timer_irq[0]` 到达 CPU 的 trap handler？
-6. completion mailbox 的 32-bit 格式是什么？UVM 为什么要检查 `test_id` 和 `epoch`？
-7. 真实芯片的 BootROM/Bootloader 需要额外做哪些本项目 testbench 替我们完成的事情？
+6. completion mailbox 的三个寄存器分别是什么？32-bit completion 格式是什么？
+7. UVM status monitor 会检查哪些内容？哪类错误会立即 mark FAIL，哪类错误只报错并拒绝
+   覆盖？
+8. reset 前后 `epoch` 如何变化？为什么旧 epoch 的 completion 会被拒绝？
+9. 为什么旧 WB magic 不再作为完成依据？如何证明普通 SRAM 写 magic 不会误触发？
+10. 当前 UVM 对 completion 的观察点在哪里？它没有覆盖到的硬件通路是什么？
+11. 真实芯片的 BootROM/Bootloader 需要额外做哪些本项目 testbench 替我们完成的事情？
 
 建议对照阅读：
 
